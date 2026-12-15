@@ -46,6 +46,8 @@ void kernel_main(struct limine_memmap_response *memmap, uint64_t hhdm_offset) {
     if (pmm_free_page(first_page) != 0 || pmm_free_page(second_page) != 0 ||
         pmm_free_pages() != pages_before_free + 2)
         kernel_panic("Physical page free-list accounting failed");
+    if (pmm_free_page(first_page) == 0)
+        kernel_panic("Physical page allocator accepted a double free");
     serial_write("[ OK ] Physical page allocator initialized\n");
     serial_write("[ OK ] Physical page free/reuse test passed\n");
 
