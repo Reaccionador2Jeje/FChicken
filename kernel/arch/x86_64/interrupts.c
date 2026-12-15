@@ -15,6 +15,14 @@ static inline uint8_t inb(uint16_t port) {
 
 static volatile uint64_t ticks;
 
+void cpu_enable_interrupts(void) {
+    __asm__ volatile ("sti" : : : "memory");
+}
+
+void cpu_disable_interrupts(void) {
+    __asm__ volatile ("cli" : : : "memory");
+}
+
 void interrupts_init(void) {
     /* Remap the legacy PIC to vectors 32-47 and unmask only IRQ0. */
     outb(0x20, 0x11); outb(0xa0, 0x11);
