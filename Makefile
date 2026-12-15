@@ -4,8 +4,7 @@ KERNEL := $(BUILD)/fchicken.elf
 ISO := $(BUILD)/FChicken-0.1.0-x86_64.iso
 LIMINE_VERSION := 12.11.3
 LIMINE_BINARY_DIR := $(BUILD)/limine-binary
-LIMINE_SOURCE_DIR := $(BUILD)/limine-source
-LIMINE_TOOL := $(LIMINE_SOURCE_DIR)/bin/limine
+LIMINE_TOOL := $(LIMINE_BINARY_DIR)/limine
 ISO_ROOT := $(BUILD)/iso-root
 
 CFLAGS := -std=gnu11 -O2 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-pic -fno-pie -fno-builtin -fno-asynchronous-unwind-tables -m64 -mno-red-zone -mcmodel=kernel -mgeneral-regs-only
@@ -36,13 +35,13 @@ $(BUILD)/%.o: %.S
 prepare-limine:
 	@mkdir -p $(BUILD)
 	@if [ ! -x "$(LIMINE_TOOL)" ] || [ ! -f "$(LIMINE_BINARY_DIR)/limine-bios.sys" ]; then \
-		rm -rf "$(LIMINE_BINARY_DIR)" "$(LIMINE_SOURCE_DIR)" "$(BUILD)/limine-binary.tar.gz" "$(BUILD)/limine-source.tar.gz"; \
+		rm -rf "$(LIMINE_BINARY_DIR)" "$(BUILD)/limine-binary.tar.gz"; \
 		curl -fL "https://github.com/Limine-Bootloader/Limine/releases/download/v$(LIMINE_VERSION)/limine-binary.tar.gz" -o "$(BUILD)/limine-binary.tar.gz"; \
-		curl -fL "https://github.com/Limine-Bootloader/Limine/releases/download/v$(LIMINE_VERSION)/limine-$(LIMINE_VERSION).tar.gz" -o "$(BUILD)/limine-source.tar.gz"; \
-		mkdir -p "$(LIMINE_BINARY_DIR)" "$(LIMINE_SOURCE_DIR)"; \
+		echo "1bd3116e73f58024abd4b288e6045aa5b2b74a3be5326820c7b06a0a9a6d30e6  $(BUILD)/limine-binary.tar.gz" | sha256sum -c -; \
+		mkdir -p "$(LIMINE_BINARY_DIR)"; \
 		tar -xzf "$(BUILD)/limine-binary.tar.gz" -C "$(LIMINE_BINARY_DIR)" --strip-components=1; \
-		tar -xzf "$(BUILD)/limine-source.tar.gz" -C "$(LIMINE_SOURCE_DIR)" --strip-components=1; \
-		cd "$(LIMINE_SOURCE_DIR)" && ./bootstrap && CC_FOR_TARGET=gcc LD_FOR_TARGET=ld OBJCOPY_FOR_TARGET=objcopy OBJDUMP_FOR_TARGET=objdump READELF_FOR_TARGET=readelf ./configure --enable-bios && mkdir -p "$(abspath $(LIMINE_SOURCE_DIR))/bin" && cp -a "$(abspath $(LIMINE_BINARY_DIR))"/. "$(abspath $(LIMINE_SOURCE_DIR))/bin/" && $(MAKE) -C "$(abspath $(LIMINE_SOURCE_DIR))" limine && test -x "$(abspath $(LIMINE_TOOL))"; \
+		$(MAKE) -C "$(abspath $(LIMINE_BINARY_DIR))"; \
+		test -x "$(abspath $(LIMINE_TOOL))"; \
 	fi
 
 iso: $(KERNEL) prepare-limine
