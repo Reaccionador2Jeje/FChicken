@@ -37,9 +37,7 @@ prepare-limine:
 		mkdir -p "$(LIMINE_BINARY_DIR)" "$(LIMINE_SOURCE_DIR)"; \
 		tar -xzf "$(BUILD)/limine-binary.tar.gz" -C "$(LIMINE_BINARY_DIR)" --strip-components=1; \
 		tar -xzf "$(BUILD)/limine-source.tar.gz" -C "$(LIMINE_SOURCE_DIR)" --strip-components=1; \
-		cd "$(LIMINE_SOURCE_DIR)" && CC_FOR_TARGET=gcc LD_FOR_TARGET=ld OBJCOPY_FOR_TARGET=objcopy OBJDUMP_FOR_TARGET=objdump READELF_FOR_TARGET=readelf ./configure --enable-bios; \
-		$(MAKE) -C "$(LIMINE_SOURCE_DIR)" limine; \
-		test -x "$(LIMINE_TOOL)"; \
+		cd "$(LIMINE_SOURCE_DIR)" && ./bootstrap && CC_FOR_TARGET=gcc LD_FOR_TARGET=ld OBJCOPY_FOR_TARGET=objcopy OBJDUMP_FOR_TARGET=objdump READELF_FOR_TARGET=readelf ./configure --enable-bios && $(MAKE) -C "$(LIMINE_SOURCE_DIR)" limine && test -x "$(LIMINE_TOOL)"; \
 	fi
 
 iso: $(KERNEL) prepare-limine
