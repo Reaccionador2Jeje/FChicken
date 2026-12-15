@@ -14,8 +14,14 @@ void kernel_main(struct limine_memmap_response *memmap) {
     serial_write("================================\n");
     serial_write("[ OK ] Serial console initialized\n");
     serial_write("[ OK ] Limine entry reached\n");
-    serial_write("[ OK ] Kernel core started\n");
 
+    /* Install exception handling before touching memory-map structures. */
+    gdt_init();
+    serial_write("[ OK ] Global descriptor table loaded\n");
+    idt_init();
+    serial_write("[ OK ] Interrupt descriptor table loaded\n");
+
+    serial_write("[ OK ] Kernel core started\n");
     pmm_init(memmap);
     serial_write("[ OK ] Physical memory map received\n");
     serial_write("      Usable physical memory: ");
@@ -31,10 +37,6 @@ void kernel_main(struct limine_memmap_response *memmap) {
     serial_write_hex(first_page);
     serial_write("\n");
 
-    gdt_init();
-    serial_write("[ OK ] Global descriptor table loaded\n");
-    idt_init();
-    serial_write("[ OK ] Interrupt descriptor table loaded\n");
     interrupts_init();
     pit_init(100);
     serial_write("[ OK ] PIC remapped; PIT configured at 100 Hz\n");
