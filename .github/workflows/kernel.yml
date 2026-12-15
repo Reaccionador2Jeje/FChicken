@@ -46,6 +46,8 @@ jobs:
           grep -q "FCHICKEN" build/qemu-serial.log
           grep -q "Physical page allocator initialized" build/qemu-serial.log
           grep -q "Page-backed kernel heap initialized" build/qemu-serial.log
+          grep -q "x86_64 virtual memory mapper initialized" build/qemu-serial.log
+          grep -q "Map/write/translate/unmap test passed" build/qemu-serial.log
           grep -q "Global descriptor table loaded" build/qemu-serial.log
           grep -q "Interrupt descriptor table loaded" build/qemu-serial.log
           grep -q "PIT interrupt received" build/qemu-serial.log
