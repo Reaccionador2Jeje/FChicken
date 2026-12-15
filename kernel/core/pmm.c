@@ -5,65 +5,82 @@
 
 #define PAGE_SIZE 4096ULL
 
-static struct limine_memmap_response *memory_map;
-static uint64_t current_entry;
-static uint64_t current_address;
+typedef struct free_page {
+    struct free_page *next;
+} free_page_t;
+
+static free_page_t *free_list;
+static uint64_t free_page_count;
 static uint64_t usable_bytes;
 static uint64_t direct_map_offset;
 
 static uint64_t align_up_page(uint64_t value) {
-    if (value == 0) value = PAGE_SIZE;
     if (value > UINT64_MAX - (PAGE_SIZE - 1)) return 0;
     return (value + PAGE_SIZE - 1) & ~(PAGE_SIZE - 1);
+}
+
+static uint64_t align_down_page(uint64_t value) {
+    return value & ~(PAGE_SIZE - 1);
 }
 
 void pmm_init(struct limine_memmap_response *memmap, uint64_t hhdm_offset) {
     if (!memmap || !memmap->entries || hhdm_offset == 0)
         kernel_panic("Missing memory map or HHDM response");
 
-    memory_map = memmap;
-    direct_map_offset = hhdm_offset;
-    current_entry = 0;
-    current_address = 0;
+    free_list = 0;
+    free_page_count = 0;
     usable_bytes = 0;
+    direct_map_offset = hhdm_offset;
 
-    for (uint64_t i = 0; i < memory_map->entry_count; ++i) {
-        const struct limine_memmap_entry *entry = memory_map->entries[i];
-        if (entry && entry->type == LIMINE_MEMMAP_USABLE) {
-            if (UINT64_MAX - usable_bytes < entry->length) {
-                usable_bytes = UINT64_MAX;
-                break;
-            }
-            usable_bytes += entry->length;
+    for (uint64_t i = 0; i < memmap->entry_count; ++i) {
+        const struct limine_memmap_entry *entry = memmap->entries[i];
+        if (!entry || entry->type != LIMINE_MEMMAP_USABLE ||
+            entry->length == 0 || entry->base > UINT64_MAX - entry->length)
+            continue;
+
+        const uint64_t start = align_up_page(entry->base);
+        const uint64_t end = align_down_page(entry->base + entry->length);
+        if (end <= start) continue;
+
+        const uint64_t bytes = end - start;
+        if (UINT64_MAX - usable_bytes < bytes)
+            usable_bytes = UINT64_MAX;
+        else
+            usable_bytes += bytes;
+
+        for (uint64_t address = start; address < end; address += PAGE_SIZE) {
+            free_page_t *page = (free_page_t *)pmm_phys_to_virt(address);
+            if (!page) kernel_panic("HHDM address overflow while initializing PMM");
+            page->next = free_list;
+            free_list = page;
+            ++free_page_count;
         }
     }
+
+    if (free_page_count == 0)
+        kernel_panic("No usable physical pages found");
 }
 
 uint64_t pmm_total_usable_bytes(void) { return usable_bytes; }
+uint64_t pmm_free_pages(void) { return free_page_count; }
 uint64_t pmm_hhdm_offset(void) { return direct_map_offset; }
 
 uint64_t pmm_alloc_page(void) {
-    if (!memory_map) return 0;
-    while (current_entry < memory_map->entry_count) {
-        const struct limine_memmap_entry *entry = memory_map->entries[current_entry];
-        if (!entry || entry->type != LIMINE_MEMMAP_USABLE ||
-            entry->length < PAGE_SIZE ||
-            entry->base > UINT64_MAX - entry->length) {
-            ++current_entry;
-            current_address = 0;
-            continue;
-        }
-        const uint64_t end = entry->base + entry->length;
-        if (current_address == 0) current_address = align_up_page(entry->base);
-        if (current_address != 0 && current_address <= end &&
-            end - current_address >= PAGE_SIZE) {
-            const uint64_t page = current_address;
-            current_address += PAGE_SIZE;
-            return page;
-        }
-        ++current_entry;
-        current_address = 0;
-    }
+    if (!free_list) return 0;
+    free_page_t *page = free_list;
+    free_list = page->next;
+    --free_page_count;
+    return (uint64_t)((uintptr_t)page - (uintptr_t)direct_map_offset);
+}
+
+int pmm_free_page(uint64_t physical_address) {
+    if (physical_address == 0 || (physical_address & (PAGE_SIZE - 1)) != 0)
+        return -1;
+    free_page_t *page = (free_page_t *)pmm_phys_to_virt(physical_address);
+    if (!page) return -1;
+    page->next = free_list;
+    free_list = page;
+    ++free_page_count;
     return 0;
 }
 
