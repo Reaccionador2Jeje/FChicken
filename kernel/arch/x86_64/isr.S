@@ -19,10 +19,11 @@ isr_common:
     pushq %r13
     pushq %r14
     pushq %r15
+    movq %rsp, %r12
     movq %rsp, %rdi
     andq $-16, %rsp
     call interrupt_dispatch
-    movq %rdi, %rsp
+    movq %r12, %rsp
     popq %r15
     popq %r14
     popq %r13
