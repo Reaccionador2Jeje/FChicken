@@ -35,10 +35,10 @@ CPU instructions, interrupt controllers, context switching, boot entry and devic
 - GDT and IDT setup.
 - CPU exception reporting.
 - Legacy 8259 PIC routing and PIT system tick at approximately 100 Hz.
-- Limine memory-map reader and an early 4 KiB physical page bump allocator.
+- Limine memory-map and HHDM readers, an early 4 KiB physical page bump allocator, and a page-backed kernel bump heap (single-page allocations up to 4 KiB).
 - Cooperative round-robin scheduler with two static kernel tasks.
 
-Not implemented yet: page freeing, comprehensive memory reservations, virtual memory, user-mode execution, TSS/IST stacks, APIC, preemptive scheduling, process isolation, syscalls, IPC, filesystems, drivers beyond the early console/timer support, and a shell.
+Not implemented yet: page freeing, comprehensive memory reservations, virtual memory, heap freeing/coalescing and multi-page allocations, user-mode execution, TSS/IST stacks, APIC, preemptive scheduling, process isolation, syscalls, IPC, filesystems, drivers beyond the early console/timer support, and a shell.
 
 ## Build prerequisites
 
