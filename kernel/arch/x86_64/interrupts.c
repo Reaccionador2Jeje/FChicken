@@ -7,6 +7,7 @@
 static inline void outb(uint16_t port, uint8_t value) {
     __asm__ volatile ("outb %0, %1" : : "a"(value), "Nd"(port));
 }
+
 static volatile uint64_t ticks;
 
 void cpu_enable_interrupts(void) {
@@ -18,7 +19,6 @@ void cpu_disable_interrupts(void) {
 }
 
 void interrupts_init(void) {
-    /* Remap the legacy PIC to vectors 32-47 and unmask only IRQ0. */
     outb(0x20, 0x11); outb(0xa0, 0x11);
     outb(0x21, 0x20); outb(0xa1, 0x28);
     outb(0x21, 0x04); outb(0xa1, 0x02);
@@ -39,12 +39,12 @@ uint64_t timer_ticks(void) { return ticks; }
 
 void interrupt_dispatch(interrupt_frame_t *frame) {
     if (frame->vector < 32) {
-        serial_write("\\n[FATAL] CPU exception vector ");
+        serial_write("\n[FATAL] CPU exception vector ");
         if (frame->vector >= 10) {
             serial_write_char((char)('0' + (frame->vector / 10)));
         }
         serial_write_char((char)('0' + (frame->vector % 10)));
-        serial_write("\\n");
+        serial_write("\n");
         kernel_panic("Unhandled processor exception");
     }
 
