@@ -4,7 +4,18 @@
 
 ## Status
 
-FChicken is in early development. Version 0.1.0 establishes an x86_64 boot path, serial diagnostics, Limine memory-map discovery, an initial physical page allocator, a freestanding kernel foundation, and a BIOS/UEFI hybrid ISO build pipeline.
+FChicken is in early development. The x86_64 kernel now has a Limine boot path, serial diagnostics, a memory-map reader, a first-fit-style bump page allocator, a private GDT and IDT, CPU exception reporting, legacy PIC IRQ routing, a PIT system tick, and a small cooperative round-robin task scheduler. These are foundational kernel primitives, not yet a complete general-purpose operating system.
+
+## Kernel foundations
+
+- **GDT:** installs kernel code/data descriptors and reserves user-mode descriptors for later privilege transitions.
+- **IDT:** installs gates for CPU exceptions and the timer interrupt.
+- **Exceptions:** reports the exception vector, error code, and instruction pointer, then halts through the kernel panic path.
+- **Hardware interrupts:** remaps the legacy 8259 PIC to vectors 32-47 and currently enables the PIT IRQ.
+- **Timer:** configures the PIT to approximately 100 Hz and counts timer ticks.
+- **Multitasking:** includes a cooperative round-robin scheduler with two statically stacked kernel tasks and an x86_64 context switch routine. Timer-driven preemption is not implemented yet.
+
+The physical page allocator is still an early bump allocator: it does not yet free pages, track reservations comprehensively, or manage virtual memory. User-mode execution, TSS/IST stacks, APIC support, preemptive scheduling, process isolation, and system calls remain future work.
 
 ## Architecture
 
@@ -17,7 +28,7 @@ FChicken is in early development. Version 0.1.0 establishes an x86_64 boot path,
 
 ## Build prerequisites
 
-Use an x86_64 development environment with GCC, GNU Make, Git, curl, xorriso, NASM, Autoconf, Automake, M4, patch, and x86_64 ELF binutils. The ISO target bootstraps and builds the pinned Limine installer utility.
+Use an x86_64 development environment with GCC, GNU Make, Git, curl, xorriso, NASM, Autoconf, Automake, M4, patch, and x86_64 ELF binutils.
 
 Build only the kernel ELF:
 
@@ -55,7 +66,10 @@ FChicken should remain a small, independently built system. The initial goal is 
 
 - `.github/workflows/`: build, ISO packaging, and QEMU smoke test.
 - `boot/`: Limine configuration.
-- `kernel/`: FChicken kernel source.
+- `kernel/arch/x86_64/`: GDT, IDT, interrupt entry, and context-switch primitives.
+- `kernel/core/`: kernel startup, panic, physical memory allocation, and scheduler.
+- `kernel/include/`: kernel interfaces.
+- `kernel/drivers/`: low-level device drivers.
 - `linker/`: kernel linker script.
 - `scripts/`: build helpers.
 - `limine-protocol/`: upstream protocol headers fetched by `make prepare`.
