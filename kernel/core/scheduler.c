@@ -33,9 +33,9 @@ static void task_two(void) {
 }
 
 static void task_create(unsigned index, void (*entry)(void)) {
-    uint64_t *sp = (uint64_t *)(tasks[index].stack + TASK_STACK_SIZE);
+    uint64_t *sp = (uint64_t *)(tasks[index].stack + TASK_STACK_SIZE - 8);
     tasks[index].entry = entry;
-    *--sp = (uint64_t)task_bootstrap; /* return address */
+    *--sp = (uint64_t)task_bootstrap;
     *--sp = 0; /* rbp */
     *--sp = 0; /* rbx */
     *--sp = 0; /* r12 */
