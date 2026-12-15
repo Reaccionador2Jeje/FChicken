@@ -14,19 +14,25 @@ static volatile struct limine_memmap_request memmap_request = {
     .revision = 0
 };
 
+__attribute__((used, section(".limine_requests")))
+static volatile struct limine_hhdm_request hhdm_request = {
+    .id = LIMINE_HHDM_REQUEST_ID,
+    .revision = 0
+};
+
 __attribute__((used, section(".limine_requests_end")))
 static volatile uint64_t requests_end_marker[] = LIMINE_REQUESTS_END_MARKER;
 
 _Noreturn void _start(void) {
     if (!LIMINE_BASE_REVISION_SUPPORTED(base_revision)) {
-        for (;;) {
-            __asm__ volatile ("cli; hlt");
-        }
+        for (;;) __asm__ volatile ("cli; hlt");
     }
 
-    kernel_main(memmap_request.response);
-
-    for (;;) {
-        __asm__ volatile ("cli; hlt");
+    if (!memmap_request.response || !hhdm_request.response) {
+        for (;;) __asm__ volatile ("cli; hlt");
     }
+
+    kernel_main(memmap_request.response, hhdm_request.response->offset);
+
+    for (;;) __asm__ volatile ("cli; hlt");
 }
