@@ -37,8 +37,17 @@ void kernel_main(struct limine_memmap_response *memmap, uint64_t hhdm_offset) {
     serial_write(" bytes\n");
 
     const uint64_t first_page = pmm_alloc_page();
-    if (!first_page) kernel_panic("Physical page allocator is out of memory");
+    const uint64_t second_page = pmm_alloc_page();
+    if (!first_page || !second_page)
+        kernel_panic("Physical page allocator is out of memory");
+    const uint64_t pages_before_free = pmm_free_pages();
+    if (pmm_free_page(first_page) != 0 || pmm_alloc_page() != first_page)
+        kernel_panic("Physical page free-list reuse test failed");
+    if (pmm_free_page(first_page) != 0 || pmm_free_page(second_page) != 0 ||
+        pmm_free_pages() != pages_before_free + 2)
+        kernel_panic("Physical page free-list accounting failed");
     serial_write("[ OK ] Physical page allocator initialized\n");
+    serial_write("[ OK ] Physical page free/reuse test passed\n");
 
     heap_init();
     unsigned char *heap_probe = heap_alloc(64);
