@@ -6,7 +6,7 @@
 
 The active x86_64 target boots in QEMU. CI builds a BIOS/UEFI hybrid ISO, checks the kernel ELF, boots it in QEMU, and verifies serial output from kernel initialization, memory allocation, timer interrupts and both cooperative tasks. The current ISO is approximately 4.2 MiB in the verified CI build.
 
-FChicken is still an early kernel, not yet a complete general-purpose operating system. The current scheduler is cooperative, the physical allocator is a bump allocator, and there is no user mode, virtual-memory manager, filesystem, syscall ABI or interactive shell yet.
+FChicken is still an early kernel, not yet a complete general-purpose operating system. The current scheduler is cooperative, the physical allocator is an early free-page-list implementation, and there is no user mode, independent process address spaces, filesystem, syscall ABI or interactive shell yet.
 
 ## Multi-generation computer goal
 
@@ -35,10 +35,10 @@ CPU instructions, interrupt controllers, context switching, boot entry and devic
 - GDT and IDT setup.
 - CPU exception reporting.
 - Legacy 8259 PIC routing and PIT system tick at approximately 100 Hz.
-- Limine memory-map and HHDM readers, an early 4 KiB physical page bump allocator, a page-backed kernel bump heap (single-page allocations up to 4 KiB), and initial x86_64 four-level paging primitives.
+- Limine memory-map and HHDM readers, a 4 KiB physical free-page list with page allocation/release and basic invalid/double-free rejection, a page-backed kernel bump heap (single-page allocations up to 4 KiB), and initial x86_64 four-level paging primitives.
 - Cooperative round-robin scheduler with two static kernel tasks.
 
-Not implemented yet: page freeing, comprehensive memory reservations, a full virtual address-space manager, heap freeing/coalescing and multi-page allocations, user-mode execution, TSS/IST stacks, APIC, preemptive scheduling, process isolation, syscalls, IPC, filesystems, drivers beyond the early console/timer support, and a shell. The current paging layer only maps/unmaps 4 KiB pages in the active 4-level x86_64 address space; it does not yet create isolated processes or switch address spaces.
+Not implemented yet: comprehensive memory reservations and allocator ownership tracking, a full virtual address-space manager, heap freeing/coalescing and multi-page allocations, user-mode execution, TSS/IST stacks, APIC, preemptive scheduling, process isolation, syscalls, IPC, filesystems, drivers beyond the early console/timer support, and a shell. The current paging layer only maps/unmaps 4 KiB pages in the active 4-level x86_64 address space; it does not yet create isolated processes or switch address spaces.
 
 ## Build prerequisites
 
