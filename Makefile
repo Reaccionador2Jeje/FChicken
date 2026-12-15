@@ -9,7 +9,7 @@ ISO_ROOT := $(BUILD)/iso-root
 CFLAGS := -std=gnu11 -O2 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-pic -fno-pie -fno-builtin -fno-asynchronous-unwind-tables -m64 -mno-red-zone -mcmodel=kernel -mgeneral-regs-only
 CPPFLAGS := -Ikernel/include -Ilimine-protocol/include
 LDFLAGS := -nostdlib -static -Wl,-z,max-page-size=0x1000 -Wl,--build-id=none -T linker/linker.ld
-SOURCES := kernel/core/entry.c kernel/core/kernel.c kernel/core/panic.c kernel/drivers/serial.c
+SOURCES := kernel/core/entry.c kernel/core/kernel.c kernel/core/panic.c kernel/core/pmm.c kernel/drivers/serial.c
 OBJECTS := $(patsubst %.c,$(BUILD)/%.o,$(SOURCES))
 
 .PHONY: all prepare prepare-limine iso clean
