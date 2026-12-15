@@ -2,6 +2,8 @@
 #include "kernel.h"
 #include "serial.h"
 #include "pmm.h"
+#include "arch.h"
+#include "scheduler.h"
 
 void kernel_main(struct limine_memmap_response *memmap) {
     serial_init();
@@ -24,12 +26,22 @@ void kernel_main(struct limine_memmap_response *memmap) {
     if (first_page == 0) {
         kernel_panic("Physical page allocator is out of memory");
     }
-
     serial_write("[ OK ] Physical page allocator initialized\n");
     serial_write("      First free page: ");
     serial_write_hex(first_page);
     serial_write("\n");
 
-    serial_write("\nFChicken kernel is alive.\n");
-    for (;;) __asm__ volatile ("hlt");
+    gdt_init();
+    serial_write("[ OK ] Global descriptor table loaded\n");
+    idt_init();
+    serial_write("[ OK ] Interrupt descriptor table loaded\n");
+    interrupts_init();
+    pit_init(100);
+    serial_write("[ OK ] PIC remapped; PIT configured at 100 Hz\n");
+
+    scheduler_init();
+    serial_write("[ OK ] Cooperative round-robin scheduler initialized\n");
+    serial_write("[ OK ] Enabling CPU interrupts\n");
+    cpu_enable_interrupts();
+    scheduler_start();
 }
