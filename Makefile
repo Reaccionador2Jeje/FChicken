@@ -11,8 +11,9 @@ ISO_ROOT := $(BUILD)/iso-root
 CFLAGS := -std=gnu11 -O2 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-pic -fno-pie -fno-builtin -fno-asynchronous-unwind-tables -m64 -mno-red-zone -mcmodel=kernel -mgeneral-regs-only
 CPPFLAGS := -Ikernel/include -Ilimine-protocol/include
 LDFLAGS := -nostdlib -static -Wl,-z,max-page-size=0x1000 -Wl,--build-id=none -T linker/linker.ld
-SOURCES := kernel/core/entry.c kernel/core/kernel.c kernel/core/panic.c kernel/core/pmm.c kernel/drivers/serial.c
-OBJECTS := $(patsubst %.c,$(BUILD)/%.o,$(SOURCES))
+C_SOURCES := kernel/core/entry.c kernel/core/kernel.c kernel/core/panic.c kernel/core/pmm.c kernel/core/scheduler.c kernel/drivers/serial.c kernel/arch/x86_64/gdt.c kernel/arch/x86_64/idt.c kernel/arch/x86_64/interrupts.c
+ASM_SOURCES := kernel/arch/x86_64/isr.S kernel/arch/x86_64/context.S
+OBJECTS := $(patsubst %.c,$(BUILD)/%.o,$(C_SOURCES)) $(patsubst %.S,$(BUILD)/%.o,$(ASM_SOURCES))
 
 .PHONY: all prepare prepare-limine iso clean
 all: $(KERNEL)
@@ -28,6 +29,10 @@ $(BUILD)/%.o: %.c
 	@mkdir -p $(dir $@)
 	$(CC) $(CFLAGS) $(CPPFLAGS) -c $< -o $@
 
+$(BUILD)/%.o: %.S
+	@mkdir -p $(dir $@)
+	$(CC) $(CPPFLAGS) -c $< -o $@
+
 prepare-limine:
 	@mkdir -p $(BUILD)
 	@if [ ! -x "$(LIMINE_TOOL)" ] || [ ! -f "$(LIMINE_BINARY_DIR)/limine-bios.sys" ]; then \
@@ -37,7 +42,7 @@ prepare-limine:
 		mkdir -p "$(LIMINE_BINARY_DIR)" "$(LIMINE_SOURCE_DIR)"; \
 		tar -xzf "$(BUILD)/limine-binary.tar.gz" -C "$(LIMINE_BINARY_DIR)" --strip-components=1; \
 		tar -xzf "$(BUILD)/limine-source.tar.gz" -C "$(LIMINE_SOURCE_DIR)" --strip-components=1; \
-		cd "$(LIMINE_SOURCE_DIR)" && ./bootstrap && CC_FOR_TARGET=gcc LD_FOR_TARGET=ld OBJCOPY_FOR_TARGET=objcopy OBJDUMP_FOR_TARGET=objdump READELF_FOR_TARGET=readelf ./configure --enable-bios && $(MAKE) -C "$(abspath $(LIMINE_SOURCE_DIR))" limine && test -x "$(abspath $(LIMINE_TOOL))"; \
+		cd "$(LIMINE_SOURCE_DIR)" && ./bootstrap && CC_FOR_TARGET=gcc LD_FOR_TARGET=ld OBJCOPY_FOR_TARGET=objcopy OBJDUMP_FOR_TARGET=objdump READELF_FOR_TARGET=readelf ./configure --enable-bios && cp -a "$(abspath $(LIMINE_BINARY_DIR))"/. "$(abspath $(LIMINE_SOURCE_DIR))/bin/" && $(MAKE) -C "$(abspath $(LIMINE_SOURCE_DIR))" limine && test -x "$(abspath $(LIMINE_TOOL))"; \
 	fi
 
 iso: $(KERNEL) prepare-limine
