@@ -24,11 +24,12 @@ static void task_bootstrap(void) {
 }
 
 static void task_one(void) {
-    serial_write("[TASK 1] Cooperative task is running.\\n");
+    serial_write("[TASK 1] Cooperative task is running.\n");
     while (timer_ticks() == 0) scheduler_yield();
-    serial_write("[TIMER] PIT interrupt received.\\n");
+    serial_write("[TIMER] PIT interrupt received.\n");
     for (;;) scheduler_yield();
 }
+
 static void task_two(void) {
     serial_write("[TASK 2] Round-robin task is running.\n");
     for (;;) scheduler_yield();
@@ -38,12 +39,12 @@ static void task_create(unsigned index, void (*entry)(void)) {
     uint64_t *sp = (uint64_t *)(tasks[index].stack + TASK_STACK_SIZE - 8);
     tasks[index].entry = entry;
     *--sp = (uint64_t)task_bootstrap;
-    *--sp = 0; /* rbp */
-    *--sp = 0; /* rbx */
-    *--sp = 0; /* r12 */
-    *--sp = 0; /* r13 */
-    *--sp = 0; /* r14 */
-    *--sp = 0; /* r15 */
+    *--sp = 0;
+    *--sp = 0;
+    *--sp = 0;
+    *--sp = 0;
+    *--sp = 0;
+    *--sp = 0;
     tasks[index].stack_pointer = sp;
 }
 
