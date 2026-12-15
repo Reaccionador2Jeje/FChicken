@@ -4,40 +4,54 @@
 
 ## Status
 
-FChicken is in early development. The x86_64 kernel now has a Limine boot path, serial diagnostics, a memory-map reader, a first-fit-style bump page allocator, a private GDT and IDT, CPU exception reporting, legacy PIC IRQ routing, a PIT system tick, and a small cooperative round-robin task scheduler. These are foundational kernel primitives, not yet a complete general-purpose operating system.
+The active x86_64 target boots in QEMU. CI builds a BIOS/UEFI hybrid ISO, checks the kernel ELF, boots it in QEMU, and verifies serial output from kernel initialization, memory allocation, timer interrupts and both cooperative tasks. The current ISO is approximately 4.2 MiB in the verified CI build.
 
-## Kernel foundations
+FChicken is still an early kernel, not yet a complete general-purpose operating system. The current scheduler is cooperative, the physical allocator is a bump allocator, and there is no user mode, virtual-memory manager, filesystem, syscall ABI or interactive shell yet.
 
-- **GDT:** installs kernel code/data descriptors and reserves user-mode descriptors for later privilege transitions.
-- **IDT:** installs gates for CPU exceptions and the timer interrupt.
-- **Exceptions:** reports the exception vector, error code, and instruction pointer, then halts through the kernel panic path.
-- **Hardware interrupts:** remaps the legacy 8259 PIC to vectors 32-47 and currently enables the PIT IRQ.
-- **Timer:** configures the PIT to approximately 100 Hz and counts timer ticks.
-- **Multitasking:** includes a cooperative round-robin scheduler with two statically stacked kernel tasks and an x86_64 context switch routine. Timer-driven preemption is not implemented yet.
+## Multi-generation computer goal
 
-The physical page allocator is still an early bump allocator: it does not yet free pages, track reservations comprehensively, or manage virtual memory. User-mode execution, TSS/IST stacks, APIC support, preemptive scheduling, process isolation, and system calls remain future work.
+FChicken is designed as a family of architecture ports, not one binary expected to run on every processor.
 
-## Architecture
+| Target | Example machines | Status |
+|---|---|---|
+| x86_64 | Modern PCs and mini-PCs | Active; QEMU smoke test passes |
+| x86 32-bit | 386, 486, Pentium | Planned |
+| x86 16-bit | IBM PC/XT/AT-class machines | Planned |
+| Z80 | MSX and ZX Spectrum | Planned |
+| MOS 6502 / 6510 | Commodore 64 | Planned |
 
-- **Kernel space:** architecture support, interrupt handling, memory management, scheduling, core drivers, and syscall entry points.
-- **User space:** independent system services and applications communicating through syscalls and IPC.
-- **Boot protocol:** Limine.
-- **Initial target:** x86_64.
-- **Languages:** C and x86_64 assembly.
-- **Emulator:** QEMU.
+The Z80 and 6502 systems have very different memory maps, firmware and peripherals. They will need separate machine-specific kernels and boot paths. They cannot execute the x86_64 kernel binary. See [kernel/arch/README.md](kernel/arch/README.md) for the porting contract and status.
+
+## Shared kernel code
+
+Portable algorithms and low-level-independent routines live in kernel/core and kernel/lib. The initial shared runtime includes memory operations (memset, memcpy, memmove, memcmp and strlen) and a build-target descriptor.
+
+CPU instructions, interrupt controllers, context switching, boot entry and device drivers remain in kernel/arch/<port> or machine-specific drivers. The build selects exactly one target with a FCHICKEN_TARGET_* define.
+
+## Current x86_64 kernel foundations
+
+- Limine BIOS/UEFI boot path.
+- Serial diagnostics.
+- GDT and IDT setup.
+- CPU exception reporting.
+- Legacy 8259 PIC routing and PIT system tick at approximately 100 Hz.
+- Limine memory-map reader and an early 4 KiB physical page bump allocator.
+- Cooperative round-robin scheduler with two static kernel tasks.
+
+Not implemented yet: page freeing, comprehensive memory reservations, virtual memory, user-mode execution, TSS/IST stacks, APIC, preemptive scheduling, process isolation, syscalls, IPC, filesystems, drivers beyond the early console/timer support, and a shell.
 
 ## Build prerequisites
 
 Use an x86_64 development environment with GCC, GNU Make, Git, curl, xorriso, NASM, Autoconf, Automake, M4, patch, and x86_64 ELF binutils.
 
-Build only the kernel ELF:
+Build the kernel ELF:
 
 ```sh
 make prepare
 make
 ```
 
-The kernel ELF is written to `build/fchicken.elf`.
+The kernel ELF is written to build/fchicken.elf.
 
 Build a bootable BIOS/UEFI hybrid ISO:
 
@@ -46,9 +60,9 @@ make prepare
 make iso
 ```
 
-The ISO is written to `build/FChicken-0.1.0-x86_64.iso`. The ISO target downloads the pinned Limine boot files, builds Limine's installer utility from its pinned source release, and packages only the bootloader plus the FChicken kernel; it does not bundle a Linux userland or a third-party distribution.
+The ISO is written to build/FChicken-0.1.0-x86_64.iso. The ISO target downloads pinned Limine boot files, verifies their SHA-256 checksum, builds Limine's installer utility, and packages the FChicken kernel.
 
-To try it in QEMU:
+Test in QEMU:
 
 ```sh
 qemu-system-x86_64 -machine q35 -m 256M \
@@ -56,23 +70,23 @@ qemu-system-x86_64 -machine q35 -m 256M \
   -boot d -serial stdio
 ```
 
-GitHub Actions builds the kernel and ISO, runs a serial-output smoke test in QEMU, and uploads the ISO as a workflow artifact.
+GitHub Actions runs the build and QEMU serial-output smoke test and uploads the ISO artifact.
 
 ## ISO size policy
 
-FChicken should remain a small, independently built system. The initial goal is to keep early development ISOs in the low-megabyte range. Actual size is measured by CI for every build; no fixed size is promised until the first successful ISO is produced and measured. The ISO size is separate from the future installed-system footprint and RAM requirements.
+FChicken should remain small. The measured x86_64 development ISO is approximately 4.2 MiB in the verified CI build. This is not a claim about installed footprint or RAM requirements. Each future port will have its own image format and size target.
 
 ## Repository layout
 
-- `.github/workflows/`: build, ISO packaging, and QEMU smoke test.
-- `boot/`: Limine configuration.
-- `kernel/arch/x86_64/`: GDT, IDT, interrupt entry, and context-switch primitives.
-- `kernel/core/`: kernel startup, panic, physical memory allocation, and scheduler.
-- `kernel/include/`: kernel interfaces.
-- `kernel/drivers/`: low-level device drivers.
-- `linker/`: kernel linker script.
-- `scripts/`: build helpers.
-- `limine-protocol/`: upstream protocol headers fetched by `make prepare`.
+- .github/workflows/: build, ISO packaging and QEMU smoke test.
+- boot/: Limine configuration.
+- kernel/arch/: architecture-specific implementations and port specifications.
+- kernel/core/: kernel startup, memory management, scheduler and target descriptor.
+- kernel/include/: kernel interfaces.
+- kernel/lib/: portable freestanding routines.
+- kernel/drivers/: device drivers.
+- linker/: x86_64 linker script.
+- scripts/: build helpers.
 
 The project name is **FChicken**. Its expanded name is **Fried Chicken**. Do not append “OS” to the name.
 
