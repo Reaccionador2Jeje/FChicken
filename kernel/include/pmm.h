@@ -6,5 +6,6 @@ void pmm_init(struct limine_memmap_response *memmap, uint64_t hhdm_offset);
 uint64_t pmm_total_usable_bytes(void);
 uint64_t pmm_alloc_page(void);
 void *pmm_alloc_page_virtual(void);
+void *pmm_phys_to_virt(uint64_t physical_address);
 uint64_t pmm_hhdm_offset(void);
 #endif
