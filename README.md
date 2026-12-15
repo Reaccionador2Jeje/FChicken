@@ -4,7 +4,7 @@
 
 ## Status
 
-FChicken is in early development. Version 0.1.0 establishes an x86_64 boot path, serial diagnostics, and a freestanding kernel foundation.
+FChicken is in early development. Version 0.1.0 establishes an x86_64 boot path, serial diagnostics, a freestanding kernel foundation, and the first BIOS/UEFI hybrid ISO build pipeline.
 
 ## Architecture
 
@@ -17,17 +17,43 @@ FChicken is in early development. Version 0.1.0 establishes an x86_64 boot path,
 
 ## Build prerequisites
 
-Use an x86_64 development environment with GCC, GNU Make, Git, and x86_64 ELF binutils.
+Use an x86_64 development environment with GCC, GNU Make, Git, curl, xorriso, and x86_64 ELF binutils.
+
+Build only the kernel ELF:
 
 ```sh
 make prepare
 make
 ```
 
-The kernel ELF is written to `build/fchicken.elf`. This milestone builds the ELF only; bootable ISO packaging and automated QEMU tests are the next milestone.
+The kernel ELF is written to `build/fchicken.elf`.
+
+Build a bootable BIOS/UEFI hybrid ISO:
+
+```sh
+make prepare
+make iso
+```
+
+The ISO is written to `build/FChicken-0.1.0-x86_64.iso`. The ISO target downloads the pinned Limine binary release and packages only the bootloader plus the FChicken kernel; it does not bundle a Linux userland or a third-party distribution.
+
+To try it in QEMU:
+
+```sh
+qemu-system-x86_64 -machine q35 -m 256M \
+  -cdrom build/FChicken-0.1.0-x86_64.iso \
+  -boot d -serial stdio
+```
+
+GitHub Actions builds the kernel and ISO, runs a serial-output smoke test in QEMU, and uploads the ISO as a workflow artifact.
+
+## ISO size policy
+
+FChicken should remain a small, independently built system. The initial goal is to keep early development ISOs in the low-megabyte range. Actual size is measured by CI for every build; no fixed size is promised until the first successful ISO is produced and measured. The ISO size is separate from the future installed-system footprint and RAM requirements.
 
 ## Repository layout
 
+- `.github/workflows/`: build, ISO packaging, and QEMU smoke test.
 - `boot/`: Limine configuration.
 - `kernel/`: FChicken kernel source.
 - `linker/`: kernel linker script.
