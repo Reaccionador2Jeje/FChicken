@@ -35,10 +35,10 @@ CPU instructions, interrupt controllers, context switching, boot entry and devic
 - GDT and IDT setup.
 - CPU exception reporting.
 - Legacy 8259 PIC routing and PIT system tick at approximately 100 Hz.
-- Limine memory-map and HHDM readers, an early 4 KiB physical page bump allocator, and a page-backed kernel bump heap (single-page allocations up to 4 KiB).
+- Limine memory-map and HHDM readers, an early 4 KiB physical page bump allocator, a page-backed kernel bump heap (single-page allocations up to 4 KiB), and initial x86_64 four-level paging primitives.
 - Cooperative round-robin scheduler with two static kernel tasks.
 
-Not implemented yet: page freeing, comprehensive memory reservations, virtual memory, heap freeing/coalescing and multi-page allocations, user-mode execution, TSS/IST stacks, APIC, preemptive scheduling, process isolation, syscalls, IPC, filesystems, drivers beyond the early console/timer support, and a shell.
+Not implemented yet: page freeing, comprehensive memory reservations, a full virtual address-space manager, heap freeing/coalescing and multi-page allocations, user-mode execution, TSS/IST stacks, APIC, preemptive scheduling, process isolation, syscalls, IPC, filesystems, drivers beyond the early console/timer support, and a shell. The current paging layer only maps/unmaps 4 KiB pages in the active 4-level x86_64 address space; it does not yet create isolated processes or switch address spaces.
 
 ## Build prerequisites
 
