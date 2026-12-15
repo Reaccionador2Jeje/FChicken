@@ -9,6 +9,7 @@ static struct limine_memmap_response *memory_map;
 static uint64_t current_entry;
 static uint64_t current_address;
 static uint64_t usable_bytes;
+static uint64_t direct_map_offset;
 
 static uint64_t align_up_page(uint64_t value) {
     if (value == 0) value = PAGE_SIZE;
@@ -16,12 +17,12 @@ static uint64_t align_up_page(uint64_t value) {
     return (value + PAGE_SIZE - 1) & ~(PAGE_SIZE - 1);
 }
 
-void pmm_init(struct limine_memmap_response *memmap) {
-    if (!memmap || !memmap->entries) {
-        kernel_panic("Limine did not provide a memory map");
-    }
+void pmm_init(struct limine_memmap_response *memmap, uint64_t hhdm_offset) {
+    if (!memmap || !memmap->entries || hhdm_offset == 0)
+        kernel_panic("Missing memory map or HHDM response");
 
     memory_map = memmap;
+    direct_map_offset = hhdm_offset;
     current_entry = 0;
     current_address = 0;
     usable_bytes = 0;
@@ -38,9 +39,8 @@ void pmm_init(struct limine_memmap_response *memmap) {
     }
 }
 
-uint64_t pmm_total_usable_bytes(void) {
-    return usable_bytes;
-}
+uint64_t pmm_total_usable_bytes(void) { return usable_bytes; }
+uint64_t pmm_hhdm_offset(void) { return direct_map_offset; }
 
 uint64_t pmm_alloc_page(void) {
     if (!memory_map) return 0;
@@ -57,12 +57,9 @@ uint64_t pmm_alloc_page(void) {
         }
 
         const uint64_t end = entry->base + entry->length;
-        if (current_address == 0) {
-            current_address = align_up_page(entry->base);
-        }
+        if (current_address == 0) current_address = align_up_page(entry->base);
 
-        if (current_address != 0 &&
-            current_address <= end &&
+        if (current_address != 0 && current_address <= end &&
             end - current_address >= PAGE_SIZE) {
             const uint64_t page = current_address;
             current_address += PAGE_SIZE;
@@ -72,6 +69,11 @@ uint64_t pmm_alloc_page(void) {
         ++current_entry;
         current_address = 0;
     }
-
     return 0;
+}
+
+void *pmm_alloc_page_virtual(void) {
+    const uint64_t physical = pmm_alloc_page();
+    if (physical == 0 || physical > UINT64_MAX - direct_map_offset) return 0;
+    return (void *)(uintptr_t)(physical + direct_map_offset);
 }
