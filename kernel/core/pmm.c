@@ -13,6 +13,7 @@ static free_page_t *free_list;
 static uint64_t free_page_count;
 static uint64_t usable_bytes;
 static uint64_t direct_map_offset;
+static struct limine_memmap_response *active_memory_map;
 
 static uint64_t align_up_page(uint64_t value) {
     if (value > UINT64_MAX - (PAGE_SIZE - 1)) return 0;
@@ -31,6 +32,7 @@ void pmm_init(struct limine_memmap_response *memmap, uint64_t hhdm_offset) {
     free_page_count = 0;
     usable_bytes = 0;
     direct_map_offset = hhdm_offset;
+    active_memory_map = memmap;
 
     for (uint64_t i = 0; i < memmap->entry_count; ++i) {
         const struct limine_memmap_entry *entry = memmap->entries[i];
@@ -73,11 +75,34 @@ uint64_t pmm_alloc_page(void) {
     return (uint64_t)((uintptr_t)page - (uintptr_t)direct_map_offset);
 }
 
+static int pmm_is_usable_page(uint64_t physical_address) {
+    if (!active_memory_map) return 0;
+    for (uint64_t i = 0; i < active_memory_map->entry_count; ++i) {
+        const struct limine_memmap_entry *entry = active_memory_map->entries[i];
+        if (!entry || entry->type != LIMINE_MEMMAP_USABLE ||
+            entry->base > UINT64_MAX - entry->length)
+            continue;
+        const uint64_t start = align_up_page(entry->base);
+        const uint64_t end = align_down_page(entry->base + entry->length);
+        if (physical_address >= start && physical_address < end &&
+            end - physical_address >= PAGE_SIZE)
+            return 1;
+    }
+    return 0;
+}
+
 int pmm_free_page(uint64_t physical_address) {
-    if (physical_address == 0 || (physical_address & (PAGE_SIZE - 1)) != 0)
+    if (physical_address == 0 || (physical_address & (PAGE_SIZE - 1)) != 0 ||
+        !pmm_is_usable_page(physical_address))
         return -1;
+
     free_page_t *page = (free_page_t *)pmm_phys_to_virt(physical_address);
     if (!page) return -1;
+
+    for (free_page_t *current = free_list; current; current = current->next) {
+        if (current == page) return -1;
+    }
+
     page->next = free_list;
     free_list = page;
     ++free_page_count;
