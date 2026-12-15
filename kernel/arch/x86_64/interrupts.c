@@ -39,13 +39,7 @@ uint64_t timer_ticks(void) { return ticks; }
 
 void interrupt_dispatch(interrupt_frame_t *frame) {
     if (frame->vector < 32) {
-        serial_write("\n[FATAL] CPU exception vector ");
-        serial_write_hex(frame->vector);
-        serial_write(" error=");
-        serial_write_hex(frame->error_code);
-        serial_write(" rip=");
-        serial_write_hex(frame->rip);
-        serial_write("\n");
+        serial_write("\\n[FATAL] CPU exception occurred before scheduler startup.\\n");
         kernel_panic("Unhandled processor exception");
     }
 
