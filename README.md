@@ -4,7 +4,7 @@
 
 ## Status
 
-FChicken is in early development. Version 0.1.0 establishes an x86_64 boot path, serial diagnostics, a freestanding kernel foundation, and the first BIOS/UEFI hybrid ISO build pipeline.
+FChicken is in early development. Version 0.1.0 establishes an x86_64 boot path, serial diagnostics, Limine memory-map discovery, an initial physical page allocator, a freestanding kernel foundation, and a BIOS/UEFI hybrid ISO build pipeline.
 
 ## Architecture
 
@@ -17,7 +17,7 @@ FChicken is in early development. Version 0.1.0 establishes an x86_64 boot path,
 
 ## Build prerequisites
 
-Use an x86_64 development environment with GCC, GNU Make, Git, curl, xorriso, and x86_64 ELF binutils.
+Use an x86_64 development environment with GCC, GNU Make, Git, curl, xorriso, NASM, Autoconf, Automake, M4, patch, and x86_64 ELF binutils. The ISO target bootstraps and builds the pinned Limine installer utility.
 
 Build only the kernel ELF:
 
@@ -35,7 +35,7 @@ make prepare
 make iso
 ```
 
-The ISO is written to `build/FChicken-0.1.0-x86_64.iso`. The ISO target downloads the pinned Limine binary release and packages only the bootloader plus the FChicken kernel; it does not bundle a Linux userland or a third-party distribution.
+The ISO is written to `build/FChicken-0.1.0-x86_64.iso`. The ISO target downloads the pinned Limine boot files, builds Limine's installer utility from its pinned source release, and packages only the bootloader plus the FChicken kernel; it does not bundle a Linux userland or a third-party distribution.
 
 To try it in QEMU:
 
