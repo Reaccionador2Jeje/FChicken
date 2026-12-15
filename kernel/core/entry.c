@@ -1,15 +1,26 @@
 #include <stdint.h>
 #include <limine.h>
 #include "kernel.h"
+
 __attribute__((used, section(".limine_requests_start")))
 static volatile uint64_t requests_start_marker[] = LIMINE_REQUESTS_START_MARKER;
+
 __attribute__((used, section(".limine_requests")))
-static volatile LIMINE_BASE_REVISION(3);
+static volatile uint64_t base_revision[] = LIMINE_BASE_REVISION(3);
+
 __attribute__((used, section(".limine_requests_end")))
 static volatile uint64_t requests_end_marker[] = LIMINE_REQUESTS_END_MARKER;
+
 _Noreturn void _start(void) {
-    if (!LIMINE_BASE_REVISION_SUPPORTED)
-        for (;;) __asm__ volatile ("cli; hlt");
+    if (!LIMINE_BASE_REVISION_SUPPORTED(base_revision)) {
+        for (;;) {
+            __asm__ volatile ("cli; hlt");
+        }
+    }
+
     kernel_main();
-    for (;;) __asm__ volatile ("cli; hlt");
+
+    for (;;) {
+        __asm__ volatile ("cli; hlt");
+    }
 }
