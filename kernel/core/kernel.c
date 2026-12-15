@@ -4,8 +4,11 @@
 #include "pmm.h"
 #include "arch.h"
 #include "scheduler.h"
+#include "target.h"
 
 void kernel_main(struct limine_memmap_response *memmap) {
+    const fchicken_target_info_t *target = fchicken_target_info();
+
     serial_init();
     serial_write("\n================================\n");
     serial_write("            FCHICKEN\n");
@@ -14,8 +17,12 @@ void kernel_main(struct limine_memmap_response *memmap) {
     serial_write("================================\n");
     serial_write("[ OK ] Serial console initialized\n");
     serial_write("[ OK ] Limine entry reached\n");
+    serial_write("[ OK ] Build target: ");
+    serial_write(target->name);
+    serial_write(" (");
+    serial_write_hex(target->word_bits);
+    serial_write("-bit word)\n");
 
-    /* Install exception handling before touching memory-map structures. */
     gdt_init();
     serial_write("[ OK ] Global descriptor table loaded\n");
     idt_init();
@@ -29,9 +36,7 @@ void kernel_main(struct limine_memmap_response *memmap) {
     serial_write(" bytes\n");
 
     const uint64_t first_page = pmm_alloc_page();
-    if (first_page == 0) {
-        kernel_panic("Physical page allocator is out of memory");
-    }
+    if (first_page == 0) kernel_panic("Physical page allocator is out of memory");
     serial_write("[ OK ] Physical page allocator initialized\n");
     serial_write("      First free page: ");
     serial_write_hex(first_page);
