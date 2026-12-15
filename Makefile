@@ -5,6 +5,7 @@ ISO := $(BUILD)/FChicken-0.1.0-x86_64.iso
 LIMINE_VERSION := 12.11.3
 LIMINE_BINARY_DIR := $(BUILD)/limine-binary
 LIMINE_SOURCE_DIR := $(BUILD)/limine-source
+LIMINE_TOOL := $(LIMINE_SOURCE_DIR)/bin/limine
 ISO_ROOT := $(BUILD)/iso-root
 
 CFLAGS := -std=gnu11 -O2 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-pic -fno-pie -fno-builtin -fno-asynchronous-unwind-tables -m64 -mno-red-zone -mcmodel=kernel -mgeneral-regs-only
@@ -29,15 +30,16 @@ $(BUILD)/%.o: %.c
 
 prepare-limine:
 	@mkdir -p $(BUILD)
-	@if [ ! -x "$(LIMINE_SOURCE_DIR)/limine" ] || [ ! -f "$(LIMINE_BINARY_DIR)/limine-bios.sys" ]; then \
+	@if [ ! -x "$(LIMINE_TOOL)" ] || [ ! -f "$(LIMINE_BINARY_DIR)/limine-bios.sys" ]; then \
 		rm -rf "$(LIMINE_BINARY_DIR)" "$(LIMINE_SOURCE_DIR)" "$(BUILD)/limine-binary.tar.gz" "$(BUILD)/limine-source.tar.gz"; \
 		curl -fL "https://github.com/Limine-Bootloader/Limine/releases/download/v$(LIMINE_VERSION)/limine-binary.tar.gz" -o "$(BUILD)/limine-binary.tar.gz"; \
 		curl -fL "https://github.com/Limine-Bootloader/Limine/releases/download/v$(LIMINE_VERSION)/limine-$(LIMINE_VERSION).tar.gz" -o "$(BUILD)/limine-source.tar.gz"; \
 		mkdir -p "$(LIMINE_BINARY_DIR)" "$(LIMINE_SOURCE_DIR)"; \
 		tar -xzf "$(BUILD)/limine-binary.tar.gz" -C "$(LIMINE_BINARY_DIR)" --strip-components=1; \
 		tar -xzf "$(BUILD)/limine-source.tar.gz" -C "$(LIMINE_SOURCE_DIR)" --strip-components=1; \
-		$(MAKE) -C "$(LIMINE_SOURCE_DIR)"; \
-		test -x "$(LIMINE_SOURCE_DIR)/limine"; \
+		cd "$(LIMINE_SOURCE_DIR)" && CC_FOR_TARGET=gcc LD_FOR_TARGET=ld OBJCOPY_FOR_TARGET=objcopy OBJDUMP_FOR_TARGET=objdump READELF_FOR_TARGET=readelf ./configure --enable-bios; \
+		$(MAKE) -C "$(LIMINE_SOURCE_DIR)" limine; \
+		test -x "$(LIMINE_TOOL)"; \
 	fi
 
 iso: $(KERNEL) prepare-limine
@@ -50,7 +52,7 @@ iso: $(KERNEL) prepare-limine
 	cp "$(LIMINE_BINARY_DIR)/limine-uefi-cd.bin" "$(ISO_ROOT)/limine-uefi-cd.bin"
 	cp "$(LIMINE_BINARY_DIR)/BOOTX64.EFI" "$(ISO_ROOT)/EFI/BOOT/BOOTX64.EFI"
 	xorriso -as mkisofs -R -r -J -b limine-bios-cd.bin -no-emul-boot -boot-load-size 4 -boot-info-table --efi-boot limine-uefi-cd.bin -efi-boot-part --efi-boot-image --protective-msdos-label "$(ISO_ROOT)" -o "$(ISO)"
-	"$(LIMINE_SOURCE_DIR)/limine" bios-install "$(ISO)"
+	"$(LIMINE_TOOL)" bios-install "$(ISO)"
 	@echo "ISO created: $(ISO)"
 	@du -h "$(ISO)"
 
