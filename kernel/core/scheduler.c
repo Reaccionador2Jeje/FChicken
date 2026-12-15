@@ -1,6 +1,7 @@
 #include <stdint.h>
 #include "scheduler.h"
 #include "serial.h"
+#include "arch.h"
 
 #define TASK_COUNT 2
 #define TASK_STACK_SIZE 4096
