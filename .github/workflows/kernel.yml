@@ -45,6 +45,7 @@ jobs:
           cat build/qemu-serial.log
           grep -q "FCHICKEN" build/qemu-serial.log
           grep -q "Physical page allocator initialized" build/qemu-serial.log
+          grep -q "Physical page free/reuse test passed" build/qemu-serial.log
           grep -q "Page-backed kernel heap initialized" build/qemu-serial.log
           grep -q "x86_64 virtual memory mapper initialized" build/qemu-serial.log
           grep -q "Map/write/translate/unmap test passed" build/qemu-serial.log
