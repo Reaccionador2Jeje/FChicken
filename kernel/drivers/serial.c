@@ -41,12 +41,16 @@ void serial_write(const char *text) {
 }
 
 void serial_write_hex(uint64_t value) {
+    static const char digits[] = "0123456789ABCDEF";
+    char buffer[16];
+
+    for (unsigned i = 0; i < 16; ++i) {
+        buffer[15 - i] = digits[value & 0x0f];
+        value >>= 4;
+    }
+
     serial_write("0x");
-    for (int shift = 60; shift >= 0; shift -= 4) {
-        const uint8_t nibble = (uint8_t)((value >> shift) & 0x0f);
-        const char digit = nibble < 10
-            ? (char)('0' + nibble)
-            : (char)('A' + nibble - 10);
-        serial_write_char(digit);
+    for (unsigned i = 0; i < 16; ++i) {
+        serial_write_char(buffer[i]);
     }
 }
