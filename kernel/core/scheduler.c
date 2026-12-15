@@ -14,7 +14,7 @@ typedef struct {
 
 extern void arch_context_switch(uint64_t **old_rsp, uint64_t *new_rsp);
 static task_t tasks[TASK_COUNT];
-static uint64_t bootstrap_stack;
+static uint64_t *bootstrap_stack;
 static int current_task = -1;
 static uint64_t switches;
 
