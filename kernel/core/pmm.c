@@ -11,6 +11,7 @@ static uint64_t current_address;
 static uint64_t usable_bytes;
 
 static uint64_t align_up_page(uint64_t value) {
+    if (value == 0) value = PAGE_SIZE;
     if (value > UINT64_MAX - (PAGE_SIZE - 1)) return 0;
     return (value + PAGE_SIZE - 1) & ~(PAGE_SIZE - 1);
 }
