@@ -17,7 +17,7 @@ jobs:
       - name: Install build tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y gcc make git binutils curl xorriso qemu-system-x86
+          sudo apt-get install -y gcc make git binutils curl xorriso qemu-system-x86 nasm
 
       - name: Fetch Limine protocol headers
         run: make prepare
@@ -44,6 +44,7 @@ jobs:
           set -e
           cat build/qemu-serial.log
           grep -q "FCHICKEN" build/qemu-serial.log
+          grep -q "Physical page allocator initialized" build/qemu-serial.log
           if [ "$status" -ne 0 ] && [ "$status" -ne 124 ]; then
             echo "QEMU exited unexpectedly with status $status"
             exit "$status"
