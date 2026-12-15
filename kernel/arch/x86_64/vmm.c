@@ -26,7 +26,8 @@ static uint64_t read_cr4(void) {
 
 static int canonical_address(uint64_t address) {
     const uint64_t upper = address >> 48;
-    return upper == 0 || upper == 0xffff;
+    const uint64_t sign = (address >> 47) & 1ULL;
+    return sign ? upper == 0xffff : upper == 0;
 }
 
 static uint64_t *table_from_entry(uint64_t entry) {
