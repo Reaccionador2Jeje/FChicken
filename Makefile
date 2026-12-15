@@ -6,32 +6,25 @@ LIMINE_VERSION := 12.11.3
 LIMINE_BINARY_DIR := $(BUILD)/limine-binary
 LIMINE_TOOL := $(LIMINE_BINARY_DIR)/limine
 ISO_ROOT := $(BUILD)/iso-root
-
 CFLAGS := -std=gnu11 -O2 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-pic -fno-pie -fno-builtin -fno-asynchronous-unwind-tables -m64 -mno-red-zone -mcmodel=kernel -mgeneral-regs-only
 CPPFLAGS := -DFCHICKEN_TARGET_X86_64 -Ikernel/include -Ilimine-protocol/include
 LDFLAGS := -nostdlib -static -Wl,-z,max-page-size=0x1000 -Wl,--build-id=none -T linker/linker.ld
-C_SOURCES := kernel/core/entry.c kernel/core/kernel.c kernel/core/panic.c kernel/core/pmm.c kernel/core/heap.c kernel/core/scheduler.c kernel/core/target.c kernel/lib/memory.c kernel/drivers/serial.c kernel/arch/x86_64/gdt.c kernel/arch/x86_64/idt.c kernel/arch/x86_64/interrupts.c kernel/arch/x86_64/vmm.c
+C_SOURCES := kernel/core/entry.c kernel/core/kernel.c kernel/core/panic.c kernel/core/pmm.c kernel/core/heap.c kernel/core/scheduler.c kernel/core/shell.c kernel/core/target.c kernel/lib/memory.c kernel/drivers/serial.c kernel/arch/x86_64/gdt.c kernel/arch/x86_64/idt.c kernel/arch/x86_64/interrupts.c kernel/arch/x86_64/vmm.c
 ASM_SOURCES := kernel/arch/x86_64/isr.S kernel/arch/x86_64/context.S
 OBJECTS := $(patsubst %.c,$(BUILD)/%.o,$(C_SOURCES)) $(patsubst %.S,$(BUILD)/%.o,$(ASM_SOURCES))
-
 .PHONY: all prepare prepare-limine iso clean
 all: $(KERNEL)
-
 prepare:
 	@if [ ! -f limine-protocol/include/limine.h ]; then rm -rf limine-protocol; git clone --depth 1 https://github.com/limine-bootloader/limine-protocol.git limine-protocol; fi
-
 $(KERNEL): $(OBJECTS) linker/linker.ld
 	@mkdir -p $(BUILD)
 	$(CC) $(CFLAGS) $(LDFLAGS) -o $@ $(OBJECTS)
-
 $(BUILD)/%.o: %.c
 	@mkdir -p $(dir $@)
 	$(CC) $(CFLAGS) $(CPPFLAGS) -c $< -o $@
-
 $(BUILD)/%.o: %.S
 	@mkdir -p $(dir $@)
 	$(CC) $(CPPFLAGS) -c $< -o $@
-
 prepare-limine:
 	@mkdir -p $(BUILD)
 	@if [ ! -x "$(LIMINE_TOOL)" ] || [ ! -f "$(LIMINE_BINARY_DIR)/limine-bios.sys" ]; then \
@@ -43,7 +36,6 @@ prepare-limine:
 		$(MAKE) -C "$(abspath $(LIMINE_BINARY_DIR))"; \
 		test -x "$(abspath $(LIMINE_TOOL))"; \
 	fi
-
 iso: $(KERNEL) prepare-limine
 	rm -rf "$(ISO_ROOT)"
 	mkdir -p "$(ISO_ROOT)/boot" "$(ISO_ROOT)/EFI/BOOT"
@@ -57,6 +49,5 @@ iso: $(KERNEL) prepare-limine
 	"$(LIMINE_TOOL)" bios-install "$(ISO)"
 	@echo "ISO created: $(ISO)"
 	@du -h "$(ISO)"
-
 clean:
 	rm -rf $(BUILD)
