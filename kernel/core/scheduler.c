@@ -24,10 +24,11 @@ static void task_bootstrap(void) {
 }
 
 static void task_one(void) {
-    serial_write("[TASK 1] Cooperative task is running.\n");
+    serial_write("[TASK 1] Cooperative task is running.\\n");
+    while (timer_ticks() == 0) scheduler_yield();
+    serial_write("[TIMER] PIT interrupt received.\\n");
     for (;;) scheduler_yield();
 }
-
 static void task_two(void) {
     serial_write("[TASK 2] Round-robin task is running.\n");
     for (;;) scheduler_yield();
