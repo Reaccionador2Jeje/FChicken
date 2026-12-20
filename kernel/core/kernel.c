@@ -12,6 +12,7 @@
 #include "block.h"
 #include "ata_pio.h"
 #include "partition.h"
+#include "fat16.h"
 
 void kernel_main(struct limine_memmap_response *memmap, uint64_t hhdm_offset) {
     const fchicken_target_info_t *target = fchicken_target_info();
@@ -107,6 +108,7 @@ void kernel_main(struct limine_memmap_response *memmap, uint64_t hhdm_offset) {
     block_init();
     ata_pio_init();
     partition_scan_all();
+    fat16_init();
     serial_write("[ OK ] Block device registry initialized\n");
     serial_write("[ OK ] MBR primary partition scan completed\n");
 
