@@ -4,6 +4,10 @@
 #include <string.h>
 #include "block.h"
 #include "partition.h"
+#include "serial.h"
+
+void serial_write(const char *text) { (void)text; }
+void serial_write_hex(uint64_t value) { (void)value; }
 
 #define TEST_SECTORS 64U
 
