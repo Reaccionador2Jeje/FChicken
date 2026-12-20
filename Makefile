@@ -22,6 +22,8 @@ test-vfs:
 	@mkdir -p $(BUILD)
 	$(CC) -std=c11 -O2 -Wall -Wextra -Werror -Ikernel/include tests/vfs_test.c kernel/core/vfs.c kernel/lib/memory.c -o $(BUILD)/vfs-test
 	$(BUILD)/vfs-test
+prepare:
+	@if [ ! -f limine-protocol/include/limine.h ]; then rm -rf limine-protocol; git clone --depth 1 https://github.com/limine-bootloader/limine-protocol.git limine-protocol; fi
 $(KERNEL): $(OBJECTS) linker/linker.ld
 	@mkdir -p $(BUILD)
 	$(CC) $(CFLAGS) $(LDFLAGS) -o $@ $(OBJECTS)
