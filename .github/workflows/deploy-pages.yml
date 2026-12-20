@@ -2,7 +2,7 @@ name: Deploy FChicken website
 
 on:
   push:
-    branches: [main]
+    branches: [main, feature/fchicken-official-website]
     paths:
       - "site/**"
       - ".github/workflows/deploy-pages.yml"
@@ -44,6 +44,7 @@ jobs:
           path: site
 
   deploy:
+    if: github.ref == 'refs/heads/main'
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
