@@ -134,7 +134,7 @@ static void print_fat_error(int result) {
 
 static void command_fatvol(void) {
     size_t count = fat16_volume_count();
-    if (!count) { serial_write("No FAT16 volumes mounted.\\n"); return; }
+    if (!count) { serial_write("No FAT16 volumes mounted.\n"); return; }
     for (size_t i = 0; i < count; ++i) {
         const fat16_volume_t *volume = fat16_volume_at(i);
         serial_write(fat16_volume_device_name(volume));
@@ -142,13 +142,13 @@ static void command_fatvol(void) {
         serial_write_hex(fat16_volume_total_sectors(volume));
         serial_write(", clusters: ");
         serial_write_hex(fat16_volume_cluster_count(volume));
-        serial_write("\\n");
+        serial_write("\n");
     }
 }
 
 static void command_fls(const char *path) {
     const fat16_volume_t *volume = fat16_volume_at(0);
-    if (!volume) { serial_write("No FAT16 volume mounted.\\n"); return; }
+    if (!volume) { serial_write("No FAT16 volume mounted.\n"); return; }
     fat16_entry_t entries[32];
     size_t count = 0;
     int result = fat16_list(volume, path && *path ? path : "/", entries, 32, &count);
@@ -164,25 +164,25 @@ static void command_fls(const char *path) {
             serial_write("  ");
             serial_write_hex(entries[i].size);
         }
-        serial_write("\\n");
+        serial_write("\n");
     }
-    if (count == 0) serial_write("(empty)\\n");
-    if (count > shown) serial_write("FAT16 listing truncated.\\n");
+    if (count == 0) serial_write("(empty)\n");
+    if (count > shown) serial_write("FAT16 listing truncated.\n");
 }
 
 static void command_fcat(const char *path) {
     const fat16_volume_t *volume = fat16_volume_at(0);
-    if (!volume) { serial_write("No FAT16 volume mounted.\\n"); return; }
-    if (!path || !*path) { serial_write("Usage: fcat PATH\\n"); return; }
+    if (!volume) { serial_write("No FAT16 volume mounted.\n"); return; }
+    if (!path || !*path) { serial_write("Usage: fcat PATH\n"); return; }
     char buffer[2048];
     size_t size = 0;
     int result = fat16_read(volume, path, buffer, sizeof(buffer), &size);
     if (result != FAT16_OK) { print_fat_error(result); return; }
     for (size_t i = 0; i < size; ++i) {
-        if (buffer[i] == '\\n') serial_write_char('\\r');
+        if (buffer[i] == '\n') serial_write_char('\\r');
         serial_write_char(buffer[i]);
     }
-    if (!size || buffer[size - 1] != '\\n') serial_write("\\n");
+    if (!size || buffer[size - 1] != '\n') serial_write("\n");
 }
 
 static void execute_command(char *line) {
