@@ -49,9 +49,6 @@ static inline uint8_t inb(uint16_t port) {
     __asm__ volatile ("inb %1, %0" : "=a"(value) : "Nd"(port));
     return value;
 }
-static inline void outw(uint16_t port, uint16_t value) {
-    __asm__ volatile ("outw %0, %1" : : "a"(value), "Nd"(port));
-}
 static inline uint16_t inw(uint16_t port) {
     uint16_t value;
     __asm__ volatile ("inw %1, %0" : "=a"(value) : "Nd"(port));
@@ -208,8 +205,8 @@ void ata_pio_init(void) {
         device->present = 1;
         block_device_t block = {0};
         block.name[0] = 'a'; block.name[1] = 't'; block.name[2] = 'a';
-        block.name[3] = '0'; block.name[4] = (char)('0' + i);
-        block.name[5] = 0;
+        block.name[3] = (char)('0' + i);
+        block.name[4] = 0;
         block.sector_size = BLOCK_SECTOR_SIZE;
         block.sector_count = device->sectors;
         block.flags = BLOCK_READABLE | BLOCK_WRITABLE;
