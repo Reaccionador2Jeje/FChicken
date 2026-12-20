@@ -19,16 +19,14 @@ jobs:
           sudo apt-get install -y gcc make git binutils curl xorriso qemu-system-x86
       - name: Fetch Limine protocol headers
         run: make prepare
-      - name: Build kernel and bootable ISO
-        run: make iso
+      - name: Build ISO and generate release metadata
+        run: make release-metadata VERSION=0.1.0 EDITION=classic CHANNEL=development
       - name: Verify kernel ELF and ISO
         run: |
           file build/fchicken.elf build/FChicken-0.1.0-x86_64.iso
           readelf -h build/fchicken.elf
           test -s build/FChicken-0.1.0-x86_64.iso
           du -h build/FChicken-0.1.0-x86_64.iso
-      - name: Generate release manifest and checksum
-        run: make release-metadata VERSION=0.1.0 EDITION=classic CHANNEL=development
       - name: Smoke test in QEMU
         shell: bash
         run: |
