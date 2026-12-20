@@ -95,8 +95,8 @@ jobs:
           subdir = bytearray(512)
           subdir[0:32] = dirent(b"NOTE    TXT", 0x20, 4, note)
           image[subdir_lba * 512:(subdir_lba + 1) * 512] = subdir
-          image[(start + 513) * 512:(start + 514) * 512] = hello
-          image[(start + 515) * 512:(start + 516) * 512] = note
+          image[(start + 513) * 512:(start + 514) * 512] = hello.ljust(512, b"\x00")
+          image[(start + 515) * 512:(start + 516) * 512] = note.ljust(512, b"\x00")
 
           with open("build/test-disk.img", "wb") as disk:
               disk.write(image)
