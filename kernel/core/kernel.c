@@ -8,6 +8,11 @@
 #include "arch.h"
 #include "scheduler.h"
 #include "target.h"
+#include "vfs.h"
+#include "block.h"
+#include "ata_pio.h"
+#include "partition.h"
+#include "fat16.h"
 
 void kernel_main(struct limine_memmap_response *memmap, uint64_t hhdm_offset) {
     const fchicken_target_info_t *target = fchicken_target_info();
@@ -75,6 +80,37 @@ void kernel_main(struct limine_memmap_response *memmap, uint64_t hhdm_offset) {
         kernel_panic("Virtual memory unmap failed");
     serial_write("[ OK ] x86_64 virtual memory mapper initialized\n");
     serial_write("[ OK ] Map/write/translate/unmap test passed\n");
+
+    vfs_init();
+    if (vfs_mkdir("/home") != 0 ||
+        vfs_touch("/home/README.txt") != 0 ||
+        vfs_write("/home/README.txt", "FChicken Files is online.\n", 0) != 0 ||
+        vfs_write("/home/README.txt", "This is a volatile RAM filesystem.\n", 1) != 0)
+        kernel_panic("FChicken Files create/write test failed");
+    char filesystem_probe[128];
+    size_t filesystem_probe_size = 0;
+    if (vfs_read("/home/README.txt", filesystem_probe, sizeof(filesystem_probe),
+                 &filesystem_probe_size) != 0 ||
+        filesystem_probe_size == 0 ||
+        filesystem_probe[0] != 'F' ||
+        vfs_mkdir("/tmp") != 0 ||
+        vfs_chdir("/home") != 0)
+        kernel_panic("FChicken Files read/navigation test failed");
+    char filesystem_cwd[VFS_PATH_MAX + 1];
+    if (vfs_getcwd(filesystem_cwd, sizeof(filesystem_cwd)) != 0 ||
+        filesystem_cwd[0] != '/' || filesystem_cwd[1] != 'h' ||
+        vfs_chdir("/") != 0)
+        kernel_panic("FChicken Files working-directory test failed");
+    serial_write("[ OK ] FChicken Files RAM filesystem initialized\n");
+    serial_write("[ OK ] Filesystem create/read/write/append test passed\n");
+    serial_write("[ OK ] Directory navigation and working-directory test passed\n");
+
+    block_init();
+    ata_pio_init();
+    partition_scan_all();
+    fat16_init();
+    serial_write("[ OK ] Block device registry initialized\n");
+    serial_write("[ OK ] MBR primary partition scan completed\n");
 
     interrupts_init();
     pit_init(100);

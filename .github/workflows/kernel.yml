@@ -5,6 +5,10 @@ on:
   pull_request:
     branches: [main]
   workflow_dispatch:
+
+permissions:
+  contents: read
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -15,22 +19,95 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y gcc make git binutils curl xorriso qemu-system-x86
+      - name: Run hosted filesystem and storage tests
+        run: |
+          make test-vfs
+          make test-storage
+          make test-fat16
       - name: Fetch Limine protocol headers
         run: make prepare
       - name: Build kernel and bootable ISO
         run: make iso
       - name: Verify kernel ELF and ISO
         run: |
-          file build/fchicken.elf build/FChicken-0.1.0-x86_64.iso
+          file build/fchicken.elf build/FChicken-0.3.0-x86_64.iso
           readelf -h build/fchicken.elf
-          test -s build/FChicken-0.1.0-x86_64.iso
-          du -h build/FChicken-0.1.0-x86_64.iso
-      - name: Smoke test in QEMU
+          test -s build/FChicken-0.3.0-x86_64.iso
+          du -h build/FChicken-0.3.0-x86_64.iso
+      - name: Create disposable FAT16 test disk
+        run: |
+          truncate -s 32M build/test-disk.img
+          python3 - <<'PY'
+          import struct
+          start = 2048
+          total = 60000
+          image = bytearray(32 * 1024 * 1024)
+          mbr = bytearray(512)
+          entry = bytearray(16)
+          entry[4] = 0x06
+          struct.pack_into("<II", entry, 8, start, total)
+          mbr[446:462] = entry
+          mbr[510:512] = b"\x55\xaa"
+          image[0:512] = mbr
+
+          boot = bytearray(512)
+          boot[0:3] = b"\xeb\x3c\x90"
+          boot[3:11] = b"MSWIN4.1"
+          struct.pack_into("<H", boot, 11, 512)
+          boot[13] = 1
+          struct.pack_into("<H", boot, 14, 1)
+          boot[16] = 2
+          struct.pack_into("<H", boot, 17, 512)
+          struct.pack_into("<H", boot, 19, total)
+          boot[21] = 0xF8
+          struct.pack_into("<H", boot, 22, 240)
+          struct.pack_into("<H", boot, 24, 63)
+          struct.pack_into("<H", boot, 26, 255)
+          struct.pack_into("<I", boot, 28, start)
+          boot[36] = 0x80
+          boot[38] = 0x29
+          boot[43:54] = b"FCHICKEN   "
+          boot[54:62] = b"FAT16   "
+          boot[510:512] = b"\x55\xaa"
+          image[start * 512:(start + 1) * 512] = boot
+
+          fat = bytearray(512)
+          struct.pack_into("<HHHHH", fat, 0, 0xFFF8, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF)
+          image[(start + 1) * 512:(start + 2) * 512] = fat
+          image[(start + 241) * 512:(start + 242) * 512] = fat
+
+          root_lba = start + 481
+          root = bytearray(512)
+          hello = b"FChicken FAT16 works!"
+          note = b"Persistent test note"
+          def dirent(name, attr, cluster, data):
+              item = bytearray(32)
+              item[0:11] = name
+              item[11] = attr
+              struct.pack_into("<H", item, 26, cluster)
+              struct.pack_into("<I", item, 28, len(data))
+              return item
+          root[0:32] = dirent(b"HELLO   TXT", 0x20, 2, hello)
+          root[32:64] = dirent(b"DOCS       ", 0x10, 3, b"")
+          image[root_lba * 512:(root_lba + 1) * 512] = root
+
+          subdir_lba = start + 514
+          subdir = bytearray(512)
+          subdir[0:32] = dirent(b"NOTE    TXT", 0x20, 4, note)
+          image[subdir_lba * 512:(subdir_lba + 1) * 512] = subdir
+          image[(start + 513) * 512:(start + 514) * 512] = hello.ljust(512, b"\x00")
+          image[(start + 515) * 512:(start + 516) * 512] = note.ljust(512, b"\x00")
+
+          with open("build/test-disk.img", "wb") as disk:
+              disk.write(image)
+          PY
+      - name: Smoke test in QEMU with an IDE disk
         shell: bash
         run: |
           set +e
-          printf 'help\nuname\nversion\nmem\ntasks\necho shell-test\n' | timeout 12s qemu-system-x86_64 \
-            -machine q35 -m 256M -cdrom build/FChicken-0.1.0-x86_64.iso \
+          { sleep 2; printf 'fatvol\n'; sleep 1; printf 'fls /\n'; sleep 1; printf 'fcat HELLO.TXT\n'; sleep 1; printf 'fls /DOCS\n'; sleep 1; printf 'fcat /DOCS/NOTE.TXT\n'; sleep 1; printf 'help\nuname\nversion\nmem\ntasks\necho shell-test\n'; } | timeout 20s qemu-system-x86_64 \
+            -machine pc -m 256M -cdrom build/FChicken-0.3.0-x86_64.iso \
+            -drive file=build/test-disk.img,format=raw,if=ide,index=0 \
             -boot d -display none -serial stdio -monitor none -no-reboot \
             > build/qemu-serial.log 2>&1
           status=$?
@@ -44,10 +121,15 @@ jobs:
           grep -q "Map/write/translate/unmap test passed" build/qemu-serial.log
           grep -q "Global descriptor table loaded" build/qemu-serial.log
           grep -q "Interrupt descriptor table loaded" build/qemu-serial.log
+          grep -q "ATA PIO device ata0 detected" build/qemu-serial.log
+          grep -q "MBR partition ata0p1 found" build/qemu-serial.log
+          grep -q "FAT16 volume mounted read-only on ata0p1" build/qemu-serial.log
+          grep -q "FChicken FAT16 works!" build/qemu-serial.log
+          grep -q "Persistent test note" build/qemu-serial.log
           grep -q "PIT interrupt received" build/qemu-serial.log
           grep -q "TASK 2" build/qemu-serial.log
-          grep -q "FChicken Shell 0.1.0" build/qemu-serial.log
-          grep -q "FChicken Shell commands:" build/qemu-serial.log
+          grep -q "FChicken Shell 0.3.0" build/qemu-serial.log
+          grep -q "FChicken Shell 0.3.0 - command reference" build/qemu-serial.log
           grep -q "FChicken x86_64" build/qemu-serial.log
           grep -q "shell-test" build/qemu-serial.log
           if [ "$status" -ne 0 ] && [ "$status" -ne 124 ]; then
@@ -57,7 +139,7 @@ jobs:
       - name: Upload bootable ISO
         uses: actions/upload-artifact@v4
         with:
-          name: FChicken-0.1.0-x86_64-ISO
-          path: build/FChicken-0.1.0-x86_64.iso
+          name: FChicken-0.3.0-x86_64-ISO
+          path: build/FChicken-0.3.0-x86_64.iso
           if-no-files-found: error
           retention-days: 14
