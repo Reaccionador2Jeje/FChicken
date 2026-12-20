@@ -94,6 +94,14 @@ FChicken should remain small. The earlier verified development ISO was approxima
 
 The project name is **FChicken**. Its expanded name is **Fried Chicken**. Do not append “OS” to the name.
 
+## Ecosystem documentation
+
+- [System architecture](docs/architecture.md)
+- [Editions and shared components](docs/editions.md)
+- [Development roadmap](docs/roadmap.md)
+- [Hardware support matrix](docs/hardware-matrix.md)
+- [Package ecosystem proposal](docs/package-ecosystem-proposal.md) — design proposal, not an implemented package manager.
+
 ## Official website
 
 The official project website is maintained in `site/` using plain HTML, CSS and vanilla JavaScript. It has project, editions, downloads, kernel and documentation pages. The downloads page reads published GitHub Releases directly and never fabricates release assets.
