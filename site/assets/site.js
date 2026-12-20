@@ -35,6 +35,10 @@
       automation:"Automatización de compilación",automationText:"Flujos de GitHub Actions para validación y compilaciones repetibles.",viewWorkflows:"Ver workflows ↗",editionSpecs:"Especificaciones de ediciones",editionSpecsText:"Propósito y estado de desarrollo de cada perfil de sistema planificado.",exploreEditions:"Explorar ediciones →",
       kernelDesign:"Resumen del kernel",kernelDesignText:"Límites de arquitectura, subsistemas actuales y limitaciones de plataforma.",releaseArchive:"Archivo de versiones",releaseArchiveText:"Versiones publicadas y sus archivos de descarga adjuntos.",viewDownloads:"Ver descargas →",
       contributeNote:"¿Quieres contribuir? Primero lee el README del repositorio y abre una incidencia concreta antes de proponer cambios arquitectónicos grandes.",
+      architectureDoc:"Arquitectura del sistema",architectureDocText:"Límites del kernel, capas del sistema y reglas para portar plataformas.",readArchitecture:"Leer arquitectura →",
+      roadmapDoc:"Hoja de ruta",roadmapDocText:"Hitos desde la base del kernel hasta las ediciones y versiones.",readRoadmap:"Leer hoja de ruta →",
+      hardwareDoc:"Matriz de hardware",hardwareDocText:"Estado de soporte conservador y requisitos para cada objetivo.",readHardware:"Leer matriz de hardware →",
+      packagesDoc:"Propuesta del ecosistema de paquetes",packagesDocText:"Formato de paquetes propuesto, metadatos firmados y transacciones seguras.",readProposal:"Leer propuesta →",
       noReleases:"Todavía no hay versiones públicas.",noReleasesText:"FChicken sigue en desarrollo activo. Las descargas ISO oficiales aparecerán aquí cuando se publique una versión.",latestRelease:"Última versión",publishedReleases:"versiones publicadas",releaseLoaded:"La información se carga directamente desde el repositorio oficial de GitHub.",preRelease:"Versión preliminar",stableRelease:"Versión estable",noAssets:"No hay archivos descargables adjuntos.",noNotes:"No se proporcionaron notas de versión.",feedError:"No se pudo cargar la fuente de versiones.",feedErrorText:"Puedes revisar las etiquetas, el código fuente y los artefactos de compilación en GitHub.",openReleases:"Abrir GitHub Releases ↗"
     },
     en: {}
@@ -73,6 +77,10 @@
     automation:"Build automation",automationText:"GitHub Actions workflows for repeatable validation and build jobs.",viewWorkflows:"View workflows ↗",editionSpecs:"Edition specifications",editionSpecsText:"The purpose and development status of each planned system profile.",exploreEditions:"Explore editions →",
     kernelDesign:"Kernel overview",kernelDesignText:"Architecture boundaries, current subsystems and platform limitations.",releaseArchive:"Release archive",releaseArchiveText:"Published versions and their real attached download assets.",viewDownloads:"View downloads →",
     contributeNote:"Want to contribute? Start by reading the repository README and opening a focused issue before making large architectural changes.",
+    architectureDoc:"System architecture",architectureDocText:"Kernel boundaries, system layers and platform-porting rules.",readArchitecture:"Read architecture →",
+    roadmapDoc:"Development roadmap",roadmapDocText:"Milestones from the kernel baseline to editions and releases.",readRoadmap:"Read roadmap →",
+    hardwareDoc:"Hardware matrix",hardwareDocText:"Conservative support status and requirements for each target.",readHardware:"Read hardware matrix →",
+    packagesDoc:"Package ecosystem proposal",packagesDocText:"A proposed package format, signed repository metadata and safe transactions.",readProposal:"Read proposal →",
     noReleases:"No public releases yet.",noReleasesText:"FChicken is still in active development. Official ISO downloads will appear here when a release is published.",latestRelease:"Latest release",publishedReleases:"published releases",releaseLoaded:"Release information is loaded directly from the official GitHub repository.",preRelease:"Pre-release",stableRelease:"Stable release",noAssets:"No downloadable assets attached.",noNotes:"No release notes provided.",feedError:"Release feed could not be loaded.",feedErrorText:"You can still inspect tags, source code and build artifacts on GitHub.",openReleases:"Open GitHub Releases ↗"
   };
   translations.en = english;
