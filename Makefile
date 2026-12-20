@@ -11,7 +11,7 @@ LIMINE_BINARY_DIR := $(BUILD)/limine-binary
 LIMINE_TOOL := $(LIMINE_BINARY_DIR)/limine
 ISO_ROOT := $(BUILD)/iso-root
 CFLAGS := -std=gnu11 -O2 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-pic -fno-pie -fno-builtin -fno-asynchronous-unwind-tables -m64 -mno-red-zone -mcmodel=kernel -mgeneral-regs-only
-CPPFLAGS := -DFCHICKEN_TARGET_X86_64 -Ikernel/include -Ilimine-protocol/include
+CPPFLAGS := -DFCHICKEN_TARGET_X86_64 -DFCHICKEN_VERSION=\\\"$(VERSION)\\\" -Ikernel/include -Ilimine-protocol/include
 LDFLAGS := -nostdlib -static -Wl,-z,max-page-size=0x1000 -Wl,--build-id=none -T linker/linker.ld
 C_SOURCES := kernel/core/entry.c kernel/core/kernel.c kernel/core/panic.c kernel/core/pmm.c kernel/core/heap.c kernel/core/scheduler.c kernel/core/shell.c kernel/core/target.c kernel/lib/memory.c kernel/drivers/serial.c kernel/arch/x86_64/gdt.c kernel/arch/x86_64/idt.c kernel/arch/x86_64/interrupts.c kernel/arch/x86_64/vmm.c
 ASM_SOURCES := kernel/arch/x86_64/isr.S kernel/arch/x86_64/context.S
@@ -44,7 +44,7 @@ iso: $(KERNEL) prepare-limine
 	rm -rf "$(ISO_ROOT)"
 	mkdir -p "$(ISO_ROOT)/boot" "$(ISO_ROOT)/EFI/BOOT"
 	cp "$(KERNEL)" "$(ISO_ROOT)/boot/fchicken.elf"
-	cp boot/limine.conf "$(ISO_ROOT)/limine.conf"
+	sed "s/FChicken 0.1.0/FChicken $(VERSION)/" boot/limine.conf > "$(ISO_ROOT)/limine.conf"
 	cp "$(LIMINE_BINARY_DIR)/limine-bios.sys" "$(ISO_ROOT)/limine-bios.sys"
 	cp "$(LIMINE_BINARY_DIR)/limine-bios-cd.bin" "$(ISO_ROOT)/limine-bios-cd.bin"
 	cp "$(LIMINE_BINARY_DIR)/limine-uefi-cd.bin" "$(ISO_ROOT)/limine-uefi-cd.bin"
