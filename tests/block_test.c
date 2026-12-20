@@ -44,7 +44,7 @@ int main(void) {
     assert(block_register(&physical) == BLOCK_OK);
     assert(block_register(&physical) == BLOCK_ERR_EXISTS);
     assert(block_device_count() == 1);
-    assert(block_find("mock0") != 0);
+    assert(block_find("mock0") != 0);\n\n    block_device_t readonly = physical;\n    strcpy(readonly.name, "readonly0");\n    readonly.flags = BLOCK_READABLE;\n    readonly.write = 0;\n    assert(block_register(&readonly) == BLOCK_OK);\n    assert(block_write(&readonly, 0, 1, input) == BLOCK_ERR_READ_ONLY);
 
     uint8_t input[BLOCK_SECTOR_SIZE], output[BLOCK_SECTOR_SIZE];
     memset(input, 0xA5, sizeof(input));
@@ -59,7 +59,7 @@ int main(void) {
     mbr[446 + 4] = 0x06;
     put_le32(mbr + 446 + 8, 8);
     put_le32(mbr + 446 + 12, 24);
-    mbr[510] = 0x55;
+    mbr[462 + 4] = 0x83;\n    put_le32(mbr + 462 + 8, 16);\n    put_le32(mbr + 462 + 12, 8); /* overlaps partition one */\n    mbr[478 + 4] = 0x83;\n    put_le32(mbr + 478 + 8, 60);\n    put_le32(mbr + 478 + 12, 8); /* extends beyond the disk */\n    mbr[494 + 4] = 0x05;\n    put_le32(mbr + 494 + 8, 32);\n    put_le32(mbr + 494 + 12, 16); /* extended partition is not followed */\n    mbr[510] = 0x55;
     mbr[511] = 0xAA;
     for (unsigned i = 0; i < BLOCK_SECTOR_SIZE; ++i) disk[9][i] = (uint8_t)i;
 
