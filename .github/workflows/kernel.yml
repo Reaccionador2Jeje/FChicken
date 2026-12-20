@@ -113,6 +113,12 @@ jobs:
           status=$?
           set -e
           cat build/qemu-serial.log
+          if grep -q "RIP:" build/qemu-serial.log; then
+            rip=$(sed -n 's/.*RIP: //p' build/qemu-serial.log | tail -n 1)
+            echo "Resolving faulting instruction: $rip"
+            addr2line -e build/fchicken.elf -f -C "$rip"
+            objdump -d --start-address="$((rip))" --stop-address="$((rip + 32))" build/fchicken.elf
+          fi
           grep -q "FCHICKEN" build/qemu-serial.log
           grep -q "Physical page allocator initialized" build/qemu-serial.log
           grep -q "Physical page free/reuse test passed" build/qemu-serial.log
