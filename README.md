@@ -13,7 +13,7 @@ The 0.2.0 milestone introduced a bounded hierarchical RAM-backed VFS. The 0.3.0 
 - A disks shell command to inspect registered disks and partitions.
 - Hosted mock-device tests and a QEMU smoke test using a disposable IDE disk image.
 
-**Important:** FChicken Files is still a volatile RAM filesystem. The kernel can now discover block devices and read/write sectors, but it does not yet mount a persistent on-disk filesystem. FAT16 read-only mounting is the next filesystem milestone.
+**Important:** the RAM VFS is still volatile, but the kernel now mounts valid FAT16 partitions read-only. The shell can list directories and read text files from disk with fls/fcat. Persistent write support and integration into the general VFS namespace are still future milestones.
 
 FChicken remains an early-stage kernel, not a complete general-purpose operating system.
 
@@ -28,7 +28,7 @@ The ecosystem is developed in this order. **FChicken Desktop is intentionally la
 5. **FChicken Applications** — base utilities and application runtime.
 6. **FChicken Desktop** — graphical environment, window manager, panel, settings and graphical applications.
 
-The shell currently runs as a cooperative kernel task over the COM1 serial console. It supports system diagnostics, RAM filesystem commands and disks. A serial console is a development interface, not the final interactive experience.
+The shell currently runs as a cooperative kernel task over the COM1 serial console. It supports system diagnostics, RAM filesystem commands, disk inventory and read-only FAT16 browsing. A serial console is a development interface, not the final interactive experience.
 
 ## Multi-generation computer goal
 
@@ -52,7 +52,7 @@ The Z80 and 6502 systems have very different memory maps, firmware and periphera
 - Limine memory-map and HHDM readers, a 4 KiB physical free-page list with basic invalid/double-free rejection, a page-backed kernel bump heap (single-page allocations up to 4 KiB), and initial x86_64 four-level paging primitives.
 - Cooperative round-robin scheduler with diagnostic tasks and one shell task.
 - COM1 serial input/output and a command interpreter.
-- Block-device API, ATA PIO LBA28 driver and primary MBR partition devices.
+- Block-device API, ATA PIO LBA28 driver, primary MBR partition devices and a read-only FAT16 driver.
 
 The current RAM VFS supports up to 96 total nodes (including root), names up to 31 bytes and file contents up to 511 bytes per file. It is a kernel-integrated VFS foundation, not yet a persistent disk filesystem. Permissions, independent process address spaces, user-mode execution, comprehensive allocator ownership tracking and concurrent filesystem access control remain future work. The current shell and filesystem run as privileged kernel code and must not be treated as a security boundary.
 
@@ -74,6 +74,7 @@ Run hosted regression tests:
 ~~~sh
 make test-vfs
 make test-storage
+make test-fat16
 ~~~
 
 Build a bootable BIOS/UEFI hybrid ISO:
@@ -113,11 +114,11 @@ df
 disks
 ~~~
 
-Files created through the current VFS are lost on reboot. The disks command lists hardware block devices and discovered primary partitions; it does not mean a disk filesystem is mounted.
+Files created through the current VFS are lost on reboot. The disks command lists hardware block devices and discovered primary partitions. fatvol reports read-only FAT16 mounts; fls and fcat browse their contents.
 
 ## Storage limitations
 
-The ATA driver currently supports only the primary legacy IDE channel and LBA28 polling transfers. It does not implement AHCI, NVMe, DMA, GPT, extended/logical MBR partitions or secondary IDE channels. The partition scanner exposes only primary MBR entries and rejects invalid or overlapping ranges.
+The ATA driver currently supports only the primary legacy IDE channel and LBA28 polling transfers. FAT16 support is read-only and limited to short 8.3 names; long filenames and filesystem writes are not supported. It does not implement AHCI, NVMe, DMA, GPT, extended/logical MBR partitions or secondary IDE channels. The partition scanner exposes only primary MBR entries and rejects invalid or overlapping ranges.
 
 Never point experimental filesystem code at a disk containing personal or important data. Use disposable QEMU images and keep backups. See docs/storage.md for the current architecture and next steps.
 
