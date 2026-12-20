@@ -16,12 +16,6 @@ static int text_equal(const char *left, const char *right) {
     return *left == '\0' && *right == '\0';
 }
 
-static size_t text_length(const char *text) {
-    size_t length = 0;
-    if (text) while (text[length]) ++length;
-    return length;
-}
-
 static void print_prompt(void) {
     char cwd[VFS_PATH_MAX + 1];
     if (vfs_getcwd(cwd, sizeof(cwd)) != 0) serial_write("fchicken> ");
