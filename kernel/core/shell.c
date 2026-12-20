@@ -62,7 +62,7 @@ static void execute_command(char *line) {
 _Noreturn void shell_task(void) {
     char line[SHELL_LINE_MAX];
     unsigned length = 0;
-    serial_write("\nFChicken Shell \n");
+    serial_write("\nFChicken Shell "); serial_write(FCHICKEN_VERSION); serial_write("\n");
     serial_write("Type 'help' to see available commands.\n");
     print_prompt();
     for (;;) {
