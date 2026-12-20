@@ -1,7 +1,11 @@
 CC := gcc
+PYTHON ?= python3
 BUILD := build
+VERSION ?= 0.1.0
+EDITION ?= classic
+CHANNEL ?= development
 KERNEL := $(BUILD)/fchicken.elf
-ISO := $(BUILD)/FChicken-0.1.0-x86_64.iso
+ISO := $(BUILD)/FChicken-$(VERSION)-x86_64.iso
 LIMINE_VERSION := 12.11.3
 LIMINE_BINARY_DIR := $(BUILD)/limine-binary
 LIMINE_TOOL := $(LIMINE_BINARY_DIR)/limine
@@ -12,7 +16,7 @@ LDFLAGS := -nostdlib -static -Wl,-z,max-page-size=0x1000 -Wl,--build-id=none -T 
 C_SOURCES := kernel/core/entry.c kernel/core/kernel.c kernel/core/panic.c kernel/core/pmm.c kernel/core/heap.c kernel/core/scheduler.c kernel/core/shell.c kernel/core/target.c kernel/lib/memory.c kernel/drivers/serial.c kernel/arch/x86_64/gdt.c kernel/arch/x86_64/idt.c kernel/arch/x86_64/interrupts.c kernel/arch/x86_64/vmm.c
 ASM_SOURCES := kernel/arch/x86_64/isr.S kernel/arch/x86_64/context.S
 OBJECTS := $(patsubst %.c,$(BUILD)/%.o,$(C_SOURCES)) $(patsubst %.S,$(BUILD)/%.o,$(ASM_SOURCES))
-.PHONY: all prepare prepare-limine iso clean
+.PHONY: all prepare prepare-limine iso release-metadata test-release-metadata clean
 all: $(KERNEL)
 prepare:
 	@if [ ! -f limine-protocol/include/limine.h ]; then rm -rf limine-protocol; git clone --depth 1 https://github.com/limine-bootloader/limine-protocol.git limine-protocol; fi
@@ -49,5 +53,9 @@ iso: $(KERNEL) prepare-limine
 	"$(LIMINE_TOOL)" bios-install "$(ISO)"
 	@echo "ISO created: $(ISO)"
 	@du -h "$(ISO)"
+release-metadata: iso
+	$(PYTHON) scripts/release-metadata.py --image "$(ISO)" --version "$(VERSION)" --target x86_64 --edition "$(EDITION)" --channel "$(CHANNEL)" --output-dir "$(BUILD)"
+test-release-metadata:
+	$(PYTHON) -m unittest discover -s tests -p 'test_release_metadata.py' -v
 clean:
 	rm -rf $(BUILD)
