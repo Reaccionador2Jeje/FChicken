@@ -42,7 +42,7 @@ The Z80 and 6502 systems have very different memory maps, firmware and periphera
 - Cooperative round-robin scheduler with two diagnostic tasks and one shell task.
 - COM1 serial input/output and a command interpreter.
 
-FChicken Files 0.2.0 currently uses a volatile RAM-backed filesystem: its contents are lost on reboot. It supports up to 96 total nodes (including root), names up to 31 bytes and file contents up to 511 bytes per file. It is a kernel-integrated VFS foundation, not yet a disk filesystem; persistent storage drivers, mountable filesystems, permissions and concurrent access control remain future work. The memory and paging layers remain early foundations: no independent process address spaces, user-mode execution or comprehensive allocator ownership tracking yet. The current shell and filesystem run as privileged kernel code and must not be treated as a security boundary.
+FChicken Files currently uses a volatile RAM-backed filesystem: its contents are lost on reboot. The new block layer can read and write ATA sectors and expose primary MBR partitions, but no on-disk filesystem is mounted yet. It supports up to 96 total nodes (including root), names up to 31 bytes and file contents up to 511 bytes per file. It is a kernel-integrated VFS foundation, not yet a disk filesystem; persistent storage drivers, mountable filesystems, permissions and concurrent access control remain future work. The memory and paging layers remain early foundations: no independent process address spaces, user-mode execution or comprehensive allocator ownership tracking yet. The current shell and filesystem run as privileged kernel code and must not be treated as a security boundary.
 
 ## Build prerequisites
 
@@ -91,6 +91,10 @@ FChicken should remain small. The earlier verified development ISO was approxima
 - kernel/drivers/: device drivers.
 - linker/: x86_64 linker script.
 - scripts/: build helpers.
+
+## Storage development status
+
+The x86_64 development kernel can probe ATA devices on the primary legacy IDE channel, register LBA28 block devices, scan primary MBR partition entries and list detected devices with the disks command. This is an early polling driver, not AHCI/NVMe support. Do not use an important disk for experiments; later filesystem write support must be tested against disposable images in QEMU first. See docs/storage.md.
 
 ## FChicken Files shell quick start\n\nAfter booting, the filesystem starts with `/` as the working directory. Try:\n\n~~~text\nmkdir /home\ntouch /home/notes.txt\nwrite /home/notes.txt Hello from FChicken\nappend /home/notes.txt  Files is working\ncat /home/notes.txt\nls /home\nstat /home/notes.txt\ndf\n~~~\n\nThe current filesystem is volatile RAM storage. Do not store data that must survive a reboot.\n\nThe project name is **FChicken**. Its expanded name is **Fried Chicken**. Do not append “OS” to the name.
 
