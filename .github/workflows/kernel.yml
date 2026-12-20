@@ -117,6 +117,7 @@ jobs:
             rip=$(sed -n 's/.*RIP: //p' build/qemu-serial.log | tail -n 1)
             echo "Resolving faulting instruction: $rip"
             addr2line -e build/fchicken.elf -f -C "$rip"
+            objdump -d --disassemble=fat16_mount_device build/fchicken.elf
           fi
           grep -q "FCHICKEN" build/qemu-serial.log
           grep -q "Physical page allocator initialized" build/qemu-serial.log
