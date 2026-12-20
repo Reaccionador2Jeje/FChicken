@@ -172,7 +172,7 @@ static void execute_command(char *line) {
         serial_write(" bytes\n");
     } else if (text_equal(line, "disks")) {
         size_t count = block_device_count();
-        if (count == 0) serial_write("No block devices detected.\\n");
+        if (count == 0) serial_write("No block devices detected.\n");
         for (size_t i = 0; i < count; ++i) {
             const block_device_t *device = block_device_at(i);
             if (!device) continue;
@@ -184,7 +184,7 @@ static void execute_command(char *line) {
             serial_write(" bytes/sector");
             if (device->flags & BLOCK_WRITABLE) serial_write(" [read/write]");
             else serial_write(" [read-only]");
-            serial_write("\\n");
+            serial_write("\n");
         }
     } else if (text_equal(line, "echo")) {
         serial_write(argument); serial_write("\n");
