@@ -1,6 +1,6 @@
 # FChicken storage architecture
 
-**Milestone:** 0.3.0 development. The block layer and an initial ATA PIO driver are implemented; a persistent on-disk filesystem is not mounted yet.
+**Milestone:** 0.3.0 development. The block layer, ATA PIO driver, MBR partition discovery and a read-only FAT16 reader are implemented. The RAM VFS is still volatile and is not yet a general mount namespace.
 
 ## Current stack
 
@@ -36,7 +36,7 @@ The kernel build compiles the ATA driver with the same strict warning flags as t
 
 ## Next filesystem milestone
 
-The next step is an on-disk filesystem driver with explicit mount points. FAT16 is a practical first target for small QEMU disk images. It should initially mount read-only, validate the BPB and all cluster bounds, and support directory enumeration and file reads. Writable support should follow only after crash-consistency and metadata-update rules have dedicated tests.
+The next step is to connect the read-only FAT16 driver to the general VFS namespace and design safe write transactions. FAT16 writes should remain disabled until FAT mirror updates, allocation rollback, directory-entry consistency and flush ordering have dedicated tests.
 
 ## Safety while testing
 
