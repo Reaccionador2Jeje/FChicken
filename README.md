@@ -4,7 +4,7 @@
 
 ## Status
 
-The active x86_64 target boots in QEMU. CI builds a BIOS/UEFI hybrid ISO, checks the kernel ELF, boots it in QEMU, and verifies kernel initialization and interactive shell commands. The early serial shell is the first usable user-facing component; FChicken is not yet a complete general-purpose operating system.
+The active x86_64 target boots in QEMU. The 0.2.0 development line adds FChicken Files: a bounded hierarchical RAM filesystem exposed through the interactive shell. CI builds a BIOS/UEFI hybrid ISO, checks the kernel ELF, boots it in QEMU, and verifies kernel initialization and shell commands. FChicken remains an early-stage kernel, not a complete general-purpose operating system.
 
 ## Ecosystem roadmap
 
@@ -17,7 +17,7 @@ The ecosystem is developed in this order. **FChicken Desktop is intentionally la
 5. **FChicken Applications** — base utilities and application runtime.
 6. **FChicken Desktop** — graphical environment, window manager, panel, settings and graphical applications.
 
-These components will be implemented as working software, not mock interfaces. The shell currently runs as a cooperative kernel task over the COM1 serial console. It supports help, clear, uname, version, mem, tasks and echo. A serial console is a development interface, not the final interactive experience.
+These components will be implemented as working software, not mock interfaces. The shell currently runs as a cooperative kernel task over the COM1 serial console. It supports system diagnostics and filesystem commands: help, clear, uname, version, mem, tasks, pwd, ls, cd, mkdir, touch, write, append, cat, stat, rm, df and echo. A serial console is a development interface, not the final interactive experience.
 
 ## Multi-generation computer goal
 
@@ -42,7 +42,7 @@ The Z80 and 6502 systems have very different memory maps, firmware and periphera
 - Cooperative round-robin scheduler with two diagnostic tasks and one shell task.
 - COM1 serial input/output and a command interpreter.
 
-The memory and paging layers remain early foundations: no independent process address spaces, user-mode execution or comprehensive allocator ownership tracking yet. The current shell is privileged kernel code and must not be treated as a security boundary.
+FChicken Files 0.2.0 currently uses a volatile RAM-backed filesystem: its contents are lost on reboot. It supports up to 96 total nodes (including root), names up to 31 bytes and file contents up to 511 bytes per file. It is a kernel-integrated VFS foundation, not yet a disk filesystem; persistent storage drivers, mountable filesystems, permissions and concurrent access control remain future work. The memory and paging layers remain early foundations: no independent process address spaces, user-mode execution or comprehensive allocator ownership tracking yet. The current shell and filesystem run as privileged kernel code and must not be treated as a security boundary.
 
 ## Build prerequisites
 
@@ -64,7 +64,7 @@ make prepare
 make iso
 ~~~
 
-The ISO is written to build/FChicken-0.1.0-x86_64.iso. The ISO target downloads pinned Limine boot files, verifies their SHA-256 checksum, builds Limine's installer utility, and packages the FChicken kernel.
+The ISO is written to build/FChicken-0.2.0-x86_64.iso. The ISO target downloads pinned Limine boot files, verifies their SHA-256 checksum, builds Limine's installer utility, and packages the FChicken kernel.
 
 Test in QEMU:
 
@@ -85,14 +85,14 @@ FChicken should remain small. The earlier verified development ISO was approxima
 - .github/workflows/: build, ISO packaging and QEMU smoke test.
 - boot/: Limine configuration.
 - kernel/arch/: architecture-specific implementations and port specifications.
-- kernel/core/: kernel startup, memory management, scheduler, shell and target descriptor.
+- kernel/core/: kernel startup, memory management, scheduler, shell, VFS and target descriptor.
 - kernel/include/: kernel interfaces.
 - kernel/lib/: portable freestanding routines.
 - kernel/drivers/: device drivers.
 - linker/: x86_64 linker script.
 - scripts/: build helpers.
 
-The project name is **FChicken**. Its expanded name is **Fried Chicken**. Do not append “OS” to the name.
+## FChicken Files shell quick start\n\nAfter booting, the filesystem starts with `/` as the working directory. Try:\n\n~~~text\nmkdir /home\ntouch /home/notes.txt\nwrite /home/notes.txt Hello from FChicken\nappend /home/notes.txt  Files is working\ncat /home/notes.txt\nls /home\nstat /home/notes.txt\ndf\n~~~\n\nThe current filesystem is volatile RAM storage. Do not store data that must survive a reboot.\n\nThe project name is **FChicken**. Its expanded name is **Fried Chicken**. Do not append “OS” to the name.
 
 ## License
 
