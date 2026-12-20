@@ -11,6 +11,8 @@ jobs:
     steps:
       - name: Checkout source
         uses: actions/checkout@v4
+      - name: Test release metadata generator
+        run: make test-release-metadata
       - name: Install build tools
         run: |
           sudo apt-get update
@@ -25,6 +27,8 @@ jobs:
           readelf -h build/fchicken.elf
           test -s build/FChicken-0.1.0-x86_64.iso
           du -h build/FChicken-0.1.0-x86_64.iso
+      - name: Generate release manifest and checksum
+        run: make release-metadata VERSION=0.1.0 EDITION=classic CHANNEL=development
       - name: Smoke test in QEMU
         shell: bash
         run: |
@@ -58,6 +62,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: FChicken-0.1.0-x86_64-ISO
-          path: build/FChicken-0.1.0-x86_64.iso
+          path: |
+            build/FChicken-0.1.0-x86_64.iso
+            build/FChicken-0.1.0-x86_64.manifest.json
+            build/FChicken-0.1.0-x86_64.sha256
           if-no-files-found: error
           retention-days: 14
