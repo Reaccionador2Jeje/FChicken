@@ -24,7 +24,7 @@ static void print_prompt(void) {
 }
 
 static void print_help(void) {
-    serial_write("FChicken Shell 0.2.0 - command reference\n");
+    serial_write("FChicken Shell 0.3.0 - command reference\n");
     serial_write("System:\n");
     serial_write("  help                 Show commands\n");
     serial_write("  clear                Clear the terminal\n");
@@ -44,6 +44,7 @@ static void print_help(void) {
     serial_write("  stat PATH             Show file or directory metadata\n");
     serial_write("  rm PATH               Remove a file or empty directory\n");
     serial_write("  df                    Show FChicken Files capacity\n");
+    serial_write("  disks                 List detected block devices and partitions\n");
     serial_write("  echo TEXT             Print TEXT\n");
 }
 
@@ -133,7 +134,7 @@ static void execute_command(char *line) {
         serial_write("FChicken "); serial_write(target->name); serial_write(" (");
         serial_write(target->family); serial_write(")\n");
     } else if (text_equal(line, "version")) {
-        serial_write("FChicken 0.2.0 - Fried Chicken\n");
+        serial_write("FChicken 0.3.0 - Fried Chicken\n");
     } else if (text_equal(line, "mem")) {
         serial_write("Usable physical memory: "); serial_write_hex(pmm_total_usable_bytes());
         serial_write(" bytes\nFree physical pages: "); serial_write_hex(pmm_free_pages());
@@ -197,7 +198,7 @@ static void execute_command(char *line) {
 _Noreturn void shell_task(void) {
     char line[SHELL_LINE_MAX];
     unsigned length = 0;
-    serial_write("\nFChicken Shell 0.2.0\n");
+    serial_write("\nFChicken Shell 0.3.0\n");
     serial_write("FChicken Files RAM filesystem is mounted at /.\n");
     serial_write("Type 'help' to see available commands.\n");
     print_prompt();
