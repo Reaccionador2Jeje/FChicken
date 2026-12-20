@@ -1,0 +1,54 @@
+name: Deploy FChicken website
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "site/**"
+      - ".github/workflows/deploy-pages.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Validate static website
+        run: |
+          test -s site/index.html
+          test -s site/editions.html
+          test -s site/downloads.html
+          test -s site/kernel.html
+          test -s site/documentation.html
+          test -s site/assets/style.css
+          test -s site/assets/site.js
+          for page in site/*.html; do
+            grep -q '<!doctype html>' "$page"
+            grep -q 'assets/style.css' "$page"
+          done
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+      - name: Upload website
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    needs: build
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
