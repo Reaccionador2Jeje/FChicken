@@ -42,7 +42,7 @@ static void execute_command(char *line) {
         serial_write("FChicken "); serial_write(target->name); serial_write(" (");
         serial_write(target->family); serial_write(")\n");
     } else if (text_equal(line, "version")) {
-        serial_write("FChicken 0.1.0 - Fried Chicken\n");
+        serial_write("FChicken "); serial_write(FCHICKEN_VERSION); serial_write(" - Fried Chicken\n");
     } else if (text_equal(line, "mem")) {
         serial_write("Usable physical memory: "); serial_write_hex(pmm_total_usable_bytes());
         serial_write(" bytes\nFree physical pages: "); serial_write_hex(pmm_free_pages());
@@ -62,7 +62,7 @@ static void execute_command(char *line) {
 _Noreturn void shell_task(void) {
     char line[SHELL_LINE_MAX];
     unsigned length = 0;
-    serial_write("\nFChicken Shell 0.1.0\n");
+    serial_write("\nFChicken Shell \n");
     serial_write("Type 'help' to see available commands.\n");
     print_prompt();
     for (;;) {
