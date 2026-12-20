@@ -81,9 +81,16 @@ static void scan_device(const block_device_t *device) {
         uint64_t count = read_le32(entry + 12);
         if (type == 0 || count == 0 || is_extended_partition(type) || type == 0xEE)
             continue;
-        if (start >= device->sector_count ||
+        if (start == 0 || start >= device->sector_count ||
             count > device->sector_count - start) {
             serial_write("[ WARN ] Ignoring out-of-range MBR partition on ");
+            serial_write(device->name);
+            serial_write("\n");
+            continue;
+        }
+
+        if (overlaps_existing(device, start, count)) {
+            serial_write("[ WARN ] Ignoring overlapping MBR partition on ");
             serial_write(device->name);
             serial_write("\n");
             continue;
