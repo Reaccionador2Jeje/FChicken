@@ -80,8 +80,8 @@ void kernel_main(struct limine_memmap_response *memmap, uint64_t hhdm_offset) {
     vfs_init();
     if (vfs_mkdir("/home") != 0 ||
         vfs_touch("/home/README.txt") != 0 ||
-        vfs_write("/home/README.txt", "FChicken Files is online.\\n", 0) != 0 ||
-        vfs_write("/home/README.txt", "This is a volatile RAM filesystem.\\n", 1) != 0)
+        vfs_write("/home/README.txt", "FChicken Files is online.\n", 0) != 0 ||
+        vfs_write("/home/README.txt", "This is a volatile RAM filesystem.\n", 1) != 0)
         kernel_panic("FChicken Files create/write test failed");
     char filesystem_probe[128];
     size_t filesystem_probe_size = 0;
@@ -97,9 +97,9 @@ void kernel_main(struct limine_memmap_response *memmap, uint64_t hhdm_offset) {
         filesystem_cwd[0] != '/' || filesystem_cwd[1] != 'h' ||
         vfs_chdir("/") != 0)
         kernel_panic("FChicken Files working-directory test failed");
-    serial_write("[ OK ] FChicken Files RAM filesystem initialized\\n");
-    serial_write("[ OK ] Filesystem create/read/write/append test passed\\n");
-    serial_write("[ OK ] Directory navigation and working-directory test passed\\n");
+    serial_write("[ OK ] FChicken Files RAM filesystem initialized\n");
+    serial_write("[ OK ] Filesystem create/read/write/append test passed\n");
+    serial_write("[ OK ] Directory navigation and working-directory test passed\n");
 
     interrupts_init();
     pit_init(100);
