@@ -8,6 +8,7 @@
 #define TEST_SECTORS 64U
 
 static uint8_t disk[TEST_SECTORS][BLOCK_SECTOR_SIZE];
+static uint8_t readonly_disk[TEST_SECTORS][BLOCK_SECTOR_SIZE];
 
 static int mock_read(void *context, uint64_t lba, uint32_t count, void *buffer) {
     uint8_t (*storage)[BLOCK_SECTOR_SIZE] = context;
@@ -33,6 +34,11 @@ static void put_le32(uint8_t *where, uint32_t value) {
 int main(void) {
     block_init();
     memset(disk, 0, sizeof(disk));
+    memset(readonly_disk, 0, sizeof(readonly_disk));
+
+    uint8_t input[BLOCK_SECTOR_SIZE], output[BLOCK_SECTOR_SIZE];
+    memset(input, 0xA5, sizeof(input));
+
     block_device_t physical = {0};
     strcpy(physical.name, "mock0");
     physical.sector_size = BLOCK_SECTOR_SIZE;
@@ -44,10 +50,16 @@ int main(void) {
     assert(block_register(&physical) == BLOCK_OK);
     assert(block_register(&physical) == BLOCK_ERR_EXISTS);
     assert(block_device_count() == 1);
-    assert(block_find("mock0") != 0);\n\n    block_device_t readonly = physical;\n    strcpy(readonly.name, "readonly0");\n    readonly.flags = BLOCK_READABLE;\n    readonly.write = 0;\n    assert(block_register(&readonly) == BLOCK_OK);\n    assert(block_write(&readonly, 0, 1, input) == BLOCK_ERR_READ_ONLY);
+    assert(block_find("mock0") != 0);
 
-    uint8_t input[BLOCK_SECTOR_SIZE], output[BLOCK_SECTOR_SIZE];
-    memset(input, 0xA5, sizeof(input));
+    block_device_t readonly = physical;
+    strcpy(readonly.name, "readonly0");
+    readonly.flags = BLOCK_READABLE;
+    readonly.write = 0;
+    readonly.context = readonly_disk;
+    assert(block_register(&readonly) == BLOCK_OK);
+    assert(block_write(&readonly, 0, 1, input) == BLOCK_ERR_READ_ONLY);
+
     assert(block_write(&physical, 4, 1, input) == BLOCK_OK);
     memset(output, 0, sizeof(output));
     assert(block_read(&physical, 4, 1, output) == BLOCK_OK);
@@ -59,7 +71,16 @@ int main(void) {
     mbr[446 + 4] = 0x06;
     put_le32(mbr + 446 + 8, 8);
     put_le32(mbr + 446 + 12, 24);
-    mbr[462 + 4] = 0x83;\n    put_le32(mbr + 462 + 8, 16);\n    put_le32(mbr + 462 + 12, 8); /* overlaps partition one */\n    mbr[478 + 4] = 0x83;\n    put_le32(mbr + 478 + 8, 60);\n    put_le32(mbr + 478 + 12, 8); /* extends beyond the disk */\n    mbr[494 + 4] = 0x05;\n    put_le32(mbr + 494 + 8, 32);\n    put_le32(mbr + 494 + 12, 16); /* extended partition is not followed */\n    mbr[510] = 0x55;
+    mbr[462 + 4] = 0x83;
+    put_le32(mbr + 462 + 8, 16);
+    put_le32(mbr + 462 + 12, 8); /* overlaps partition one */
+    mbr[478 + 4] = 0x83;
+    put_le32(mbr + 478 + 8, 60);
+    put_le32(mbr + 478 + 12, 8); /* extends beyond the disk */
+    mbr[494 + 4] = 0x05;
+    put_le32(mbr + 494 + 8, 32);
+    put_le32(mbr + 494 + 12, 16); /* extended partition is not followed */
+    mbr[510] = 0x55;
     mbr[511] = 0xAA;
     for (unsigned i = 0; i < BLOCK_SECTOR_SIZE; ++i) disk[9][i] = (uint8_t)i;
 
