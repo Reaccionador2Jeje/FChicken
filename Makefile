@@ -11,7 +11,7 @@ LIMINE_BINARY_DIR := $(BUILD)/limine-binary
 LIMINE_TOOL := $(LIMINE_BINARY_DIR)/limine
 ISO_ROOT := $(BUILD)/iso-root
 CFLAGS := -std=gnu11 -O2 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-pic -fno-pie -fno-builtin -fno-asynchronous-unwind-tables -m64 -mno-red-zone -mcmodel=kernel -mgeneral-regs-only
-CPPFLAGS := -DFCHICKEN_TARGET_X86_64 -DFCHICKEN_VERSION=\\\"$(VERSION)\\\" -Ikernel/include -Ilimine-protocol/include
+CPPFLAGS := -DFCHICKEN_TARGET_X86_64 -DFCHICKEN_VERSION='"$(VERSION)"' -Ikernel/include -Ilimine-protocol/include
 LDFLAGS := -nostdlib -static -Wl,-z,max-page-size=0x1000 -Wl,--build-id=none -T linker/linker.ld
 C_SOURCES := kernel/core/entry.c kernel/core/kernel.c kernel/core/panic.c kernel/core/pmm.c kernel/core/heap.c kernel/core/scheduler.c kernel/core/shell.c kernel/core/target.c kernel/lib/memory.c kernel/drivers/serial.c kernel/arch/x86_64/gdt.c kernel/arch/x86_64/idt.c kernel/arch/x86_64/interrupts.c kernel/arch/x86_64/vmm.c
 ASM_SOURCES := kernel/arch/x86_64/isr.S kernel/arch/x86_64/context.S
