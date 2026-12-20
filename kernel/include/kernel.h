@@ -5,7 +5,7 @@
 struct limine_memmap_response;
 
 #define FCHICKEN_NAME "FChicken"
-#define FCHICKEN_VERSION "0.1.0"
+#define FCHICKEN_VERSION "0.2.0"
 
 void kernel_main(struct limine_memmap_response *memmap, uint64_t hhdm_offset);
 _Noreturn void kernel_panic(const char *reason);
