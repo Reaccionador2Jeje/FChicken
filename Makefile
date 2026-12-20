@@ -9,10 +9,10 @@ ISO_ROOT := $(BUILD)/iso-root
 CFLAGS := -std=gnu11 -O2 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-pic -fno-pie -fno-builtin -fno-asynchronous-unwind-tables -m64 -mno-red-zone -mcmodel=kernel -mgeneral-regs-only
 CPPFLAGS := -DFCHICKEN_TARGET_X86_64 -Ikernel/include -Ilimine-protocol/include
 LDFLAGS := -nostdlib -static -Wl,-z,max-page-size=0x1000 -Wl,--build-id=none -T linker/linker.ld
-C_SOURCES := kernel/core/entry.c kernel/core/kernel.c kernel/core/panic.c kernel/core/pmm.c kernel/core/heap.c kernel/core/scheduler.c kernel/core/shell.c kernel/core/vfs.c kernel/core/block.c kernel/core/partition.c kernel/core/target.c kernel/lib/memory.c kernel/drivers/serial.c kernel/drivers/ata_pio.c kernel/arch/x86_64/gdt.c kernel/arch/x86_64/idt.c kernel/arch/x86_64/interrupts.c kernel/arch/x86_64/vmm.c
+C_SOURCES := kernel/core/entry.c kernel/core/kernel.c kernel/core/panic.c kernel/core/pmm.c kernel/core/heap.c kernel/core/scheduler.c kernel/core/shell.c kernel/core/vfs.c kernel/core/block.c kernel/core/partition.c kernel/core/fat16.c kernel/core/target.c kernel/lib/memory.c kernel/drivers/serial.c kernel/drivers/ata_pio.c kernel/arch/x86_64/gdt.c kernel/arch/x86_64/idt.c kernel/arch/x86_64/interrupts.c kernel/arch/x86_64/vmm.c
 ASM_SOURCES := kernel/arch/x86_64/isr.S kernel/arch/x86_64/context.S
 OBJECTS := $(patsubst %.c,$(BUILD)/%.o,$(C_SOURCES)) $(patsubst %.S,$(BUILD)/%.o,$(ASM_SOURCES))
-.PHONY: all prepare prepare-limine iso test-storage test-vfs clean
+.PHONY: all prepare prepare-limine iso test-storage test-vfs test-fat16 clean
 all: $(KERNEL)
 test-storage:
 	@mkdir -p $(BUILD)
@@ -22,6 +22,10 @@ test-vfs:
 	@mkdir -p $(BUILD)
 	$(CC) -std=c11 -O2 -Wall -Wextra -Werror -Ikernel/include tests/vfs_test.c kernel/core/vfs.c kernel/lib/memory.c -o $(BUILD)/vfs-test
 	$(BUILD)/vfs-test
+test-fat16:
+	@mkdir -p $(BUILD)
+	$(CC) -std=c11 -O2 -Wall -Wextra -Werror -Ikernel/include tests/fat16_test.c kernel/core/block.c kernel/core/partition.c kernel/core/fat16.c kernel/lib/memory.c -o $(BUILD)/fat16-test
+	$(BUILD)/fat16-test
 prepare:
 	@if [ ! -f limine-protocol/include/limine.h ]; then rm -rf limine-protocol; git clone --depth 1 https://github.com/limine-bootloader/limine-protocol.git limine-protocol; fi
 $(KERNEL): $(OBJECTS) linker/linker.ld
