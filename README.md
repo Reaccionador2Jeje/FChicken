@@ -94,6 +94,20 @@ FChicken should remain small. The earlier verified development ISO was approxima
 
 The project name is **FChicken**. Its expanded name is **Fried Chicken**. Do not append “OS” to the name.
 
+## Official website
+
+The official project website is maintained in `site/` using plain HTML, CSS and vanilla JavaScript. It has project, editions, downloads, kernel and documentation pages. The downloads page reads published GitHub Releases directly and never fabricates release assets.
+
+Preview locally:
+
+~~~sh
+python3 -m http.server 8000 --directory site
+~~~
+
+Then open `http://localhost:8000`.
+
+GitHub Pages deployment is defined in `.github/workflows/deploy-pages.yml`. After merging website changes, set the repository's Pages source to **GitHub Actions** in Settings → Pages.
+
 ## License
 
 MIT. See LICENSE.
