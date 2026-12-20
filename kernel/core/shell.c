@@ -1,5 +1,6 @@
 #include <stdint.h>
 #include "serial.h"
+#include "kernel.h"
 #include "scheduler.h"
 #include "target.h"
 #include "pmm.h"
