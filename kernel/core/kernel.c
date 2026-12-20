@@ -84,9 +84,9 @@ void kernel_main(struct limine_memmap_response *memmap, uint64_t hhdm_offset) {
         vfs_write("/home/README.txt", "This is a volatile RAM filesystem.\\n", 1) != 0)
         kernel_panic("FChicken Files create/write test failed");
     char filesystem_probe[128];
-    uint64_t filesystem_probe_size = 0;
+    size_t filesystem_probe_size = 0;
     if (vfs_read("/home/README.txt", filesystem_probe, sizeof(filesystem_probe),
-                 (size_t *)&filesystem_probe_size) != 0 ||
+                 &filesystem_probe_size) != 0 ||
         filesystem_probe_size == 0 ||
         filesystem_probe[0] != 'F' ||
         vfs_mkdir("/tmp") != 0 ||
