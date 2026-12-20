@@ -312,11 +312,11 @@ void fat16_init(void) {
         if (device && fat16_mount_device(device) == FAT16_OK) {
             serial_write("[ OK ] FAT16 volume mounted read-only on ");
             serial_write(device->name);
-            serial_write("\\n");
+            serial_write("\n");
         }
     }
     if (mounted_volumes == 0)
-        serial_write("[ INFO ] No valid FAT16 volumes found\\n");
+        serial_write("[ INFO ] No valid FAT16 volumes found\n");
 }
 
 size_t fat16_volume_count(void) { return mounted_volumes; }
