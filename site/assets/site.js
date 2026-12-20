@@ -82,6 +82,8 @@
     return navigator.language && navigator.language.toLowerCase().startsWith("es") ? "es" : "en";
   };
   let language = getLanguage();
+  let currentReleases = [];
+  let currentReleaseCount = 0;
   const t = (key) => (translations[language] && translations[language][key]) || english[key] || key;
   function applyLanguage(next) {
     language = next;
@@ -98,7 +100,8 @@
     });
     document.title = document.title.replace(/^(Inicio|Home|Ediciones|Editions|Descargas|Downloads|Kernel|Documentación|Documentation)/, language === "es" ? "FChicken" : "FChicken");
     const heading = document.querySelector("#release-heading");
-    if (heading && heading.dataset.releaseState) renderReleaseState(heading.dataset.releaseState);
+    if (heading && heading.dataset.releaseState) renderReleaseState(heading.dataset.releaseState, currentReleaseCount);
+    if (currentReleases.length) renderReleaseCards();
   }
   document.querySelectorAll("[data-language-toggle]").forEach((button) => button.addEventListener("click", () => applyLanguage(language === "en" ? "es" : "en")));
   const toggle = document.querySelector(".menu-toggle");
@@ -118,6 +121,7 @@
   if (!heading || !message || !list) return;
   function renderReleaseState(state, count) {
     heading.dataset.releaseState = state;
+    if (typeof count === "number") currentReleaseCount = count;
     if (state === "empty") { heading.textContent=t("noReleases"); message.textContent=t("noReleasesText"); }
     if (state === "loading") { heading.textContent=t("checking"); message.textContent=t("connecting"); }
     if (state === "error") { heading.textContent=t("feedError"); message.textContent=t("feedErrorText"); list.innerHTML='<a class="button button-quiet" href="https://github.com/Reaccionador2Jeje/FChicken/releases">'+t("openReleases")+'</a>'; }
@@ -125,18 +129,21 @@
   }
   const escapeHTML = (value) => String(value).replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   renderReleaseState("loading");
+  function renderReleaseCards() {
+    list.innerHTML = currentReleases.map((release) => {
+      const assets = (release.assets || []).map((asset) => '<a href="'+escapeHTML(asset.browser_download_url)+'" rel="noopener">'+escapeHTML(asset.name)+' · '+(asset.size/1048576).toFixed(1)+' MB</a>').join("");
+      const notes = release.body ? escapeHTML(release.body).replace(/\r?\n/g,"<br>") : t("noNotes");
+      const date = release.published_at ? new Date(release.published_at).toLocaleDateString(language === "es" ? "es-CL" : "en-US") : "";
+      return '<article class="release-card"><div class="edition-top"><span class="pill">'+(release.prerelease?t("preRelease"):t("stableRelease"))+'</span><time class="small muted">'+date+'</time></div><h3>'+escapeHTML(release.name || release.tag_name)+'</h3><p>'+notes+'</p><div class="release-assets">'+(assets || '<span class="muted small">'+t("noAssets")+'</span>')+'</div></article>';
+    }).join("");
+  }
   fetch("https://api.github.com/repos/Reaccionador2Jeje/FChicken/releases", {headers:{Accept:"application/vnd.github+json"}})
     .then((response) => { if (!response.ok) throw new Error("release feed unavailable"); return response.json(); })
     .then((releases) => {
-      const published = releases.filter((release) => !release.draft);
-      if (!published.length) { renderReleaseState("empty"); return; }
-      renderReleaseState("loaded", published.length);
-      list.innerHTML = published.map((release) => {
-        const assets = (release.assets || []).map((asset) => '<a href="'+escapeHTML(asset.browser_download_url)+'" rel="noopener">'+escapeHTML(asset.name)+' · '+(asset.size/1048576).toFixed(1)+' MB</a>').join("");
-        const notes = release.body ? escapeHTML(release.body).replace(/\r?\n/g,"<br>") : t("noNotes");
-        const date = release.published_at ? new Date(release.published_at).toLocaleDateString(language === "es" ? "es-CL" : "en-US") : "";
-        return '<article class="release-card"><div class="edition-top"><span class="pill">'+(release.prerelease?t("preRelease"):t("stableRelease"))+'</span><time class="small muted">'+date+'</time></div><h3>'+escapeHTML(release.name || release.tag_name)+'</h3><p>'+notes+'</p><div class="release-assets">'+(assets || '<span class="muted small">'+t("noAssets")+'</span>')+'</div></article>';
-      }).join("");
+      currentReleases = releases.filter((release) => !release.draft);
+      if (!currentReleases.length) { renderReleaseState("empty"); return; }
+      renderReleaseState("loaded", currentReleases.length);
+      renderReleaseCards();
     })
     .catch(() => renderReleaseState("error"));
 })();
