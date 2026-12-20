@@ -13,9 +13,15 @@ C_SOURCES := kernel/core/entry.c kernel/core/kernel.c kernel/core/panic.c kernel
 ASM_SOURCES := kernel/arch/x86_64/isr.S kernel/arch/x86_64/context.S
 OBJECTS := $(patsubst %.c,$(BUILD)/%.o,$(C_SOURCES)) $(patsubst %.S,$(BUILD)/%.o,$(ASM_SOURCES))
 .PHONY: all prepare prepare-limine iso test-storage test-vfs clean
-all: $(KERNEL)\ntest-storage:\n\t@mkdir -p $(BUILD)\n\t$(CC) -std=c11 -O2 -Wall -Wextra -Werror -Ikernel/include tests/block_test.c kernel/core/block.c kernel/core/partition.c kernel/lib/memory.c -o $(BUILD)/block-test\n\t$(BUILD)/block-test\ntest-vfs:\n\t@mkdir -p $(BUILD)\n\t$(CC) -std=c11 -O2 -Wall -Wextra -Werror -Ikernel/include tests/vfs_test.c kernel/core/vfs.c kernel/lib/memory.c -o $(BUILD)/vfs-test\n\t$(BUILD)/vfs-test
-prepare:
-	@if [ ! -f limine-protocol/include/limine.h ]; then rm -rf limine-protocol; git clone --depth 1 https://github.com/limine-bootloader/limine-protocol.git limine-protocol; fi
+all: $(KERNEL)
+test-storage:
+	@mkdir -p $(BUILD)
+	$(CC) -std=c11 -O2 -Wall -Wextra -Werror -Ikernel/include tests/block_test.c kernel/core/block.c kernel/core/partition.c kernel/lib/memory.c -o $(BUILD)/block-test
+	$(BUILD)/block-test
+test-vfs:
+	@mkdir -p $(BUILD)
+	$(CC) -std=c11 -O2 -Wall -Wextra -Werror -Ikernel/include tests/vfs_test.c kernel/core/vfs.c kernel/lib/memory.c -o $(BUILD)/vfs-test
+	$(BUILD)/vfs-test
 $(KERNEL): $(OBJECTS) linker/linker.ld
 	@mkdir -p $(BUILD)
 	$(CC) $(CFLAGS) $(LDFLAGS) -o $@ $(OBJECTS)
