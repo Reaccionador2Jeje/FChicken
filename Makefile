@@ -6,7 +6,7 @@ LIMINE_VERSION := 12.11.3
 LIMINE_BINARY_DIR := $(BUILD)/limine-binary
 LIMINE_TOOL := $(LIMINE_BINARY_DIR)/limine
 ISO_ROOT := $(BUILD)/iso-root
-CFLAGS := -std=gnu11 -O2 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-pic -fno-pie -fno-builtin -fno-asynchronous-unwind-tables -m64 -mno-red-zone -mcmodel=kernel -mgeneral-regs-only
+CFLAGS := -std=gnu11 -O2 -Wall -Wextra -Werror -ffreestanding -fno-stack-protector -fno-pic -fno-pie -fno-builtin -fno-asynchronous-unwind-tables -m64 -march=x86-64 -mno-red-zone -mcmodel=kernel -mgeneral-regs-only
 CPPFLAGS := -DFCHICKEN_TARGET_X86_64 -Ikernel/include -Ilimine-protocol/include
 LDFLAGS := -nostdlib -static -Wl,-z,max-page-size=0x1000 -Wl,--build-id=none -T linker/linker.ld
 C_SOURCES := kernel/core/entry.c kernel/core/kernel.c kernel/core/panic.c kernel/core/pmm.c kernel/core/heap.c kernel/core/scheduler.c kernel/core/shell.c kernel/core/vfs.c kernel/core/block.c kernel/core/partition.c kernel/core/fat16.c kernel/core/target.c kernel/lib/memory.c kernel/drivers/serial.c kernel/drivers/ata_pio.c kernel/arch/x86_64/gdt.c kernel/arch/x86_64/idt.c kernel/arch/x86_64/interrupts.c kernel/arch/x86_64/vmm.c
