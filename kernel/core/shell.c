@@ -179,7 +179,7 @@ static void command_fcat(const char *path) {
     int result = fat16_read(volume, path, buffer, sizeof(buffer), &size);
     if (result != FAT16_OK) { print_fat_error(result); return; }
     for (size_t i = 0; i < size; ++i) {
-        if (buffer[i] == '\n') serial_write_char('\\r');
+        if (buffer[i] == '\n') serial_write_char('\r');
         serial_write_char(buffer[i]);
     }
     if (!size || buffer[size - 1] != '\n') serial_write("\n");
