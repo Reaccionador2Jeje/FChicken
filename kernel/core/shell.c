@@ -7,6 +7,7 @@
 #include "heap.h"
 #include "vfs.h"
 #include "block.h"
+#include "fat16.h"
 
 #define SHELL_LINE_MAX 128
 #define SHELL_LIST_MAX 32
@@ -45,6 +46,9 @@ static void print_help(void) {
     serial_write("  rm PATH               Remove a file or empty directory\n");
     serial_write("  df                    Show FChicken Files capacity\n");
     serial_write("  disks                 List detected block devices and partitions\n");
+    serial_write("  fatvol                Show mounted FAT16 volumes (read-only)\n");
+    serial_write("  fls [PATH]            List a FAT16 directory\n");
+    serial_write("  fcat PATH             Read a FAT16 text file (up to 2 KiB)\n");
     serial_write("  echo TEXT             Print TEXT\n");
 }
 
@@ -118,6 +122,69 @@ static void command_write(const char *arguments, int append) {
     else serial_write(append ? "Appended.\n" : "Written.\n");
 }
 
+
+static void print_fat_error(int result) {
+    if (result == FAT16_ERR_NOT_FOUND) serial_write("FAT16: path not found.\n");
+    else if (result == FAT16_ERR_NOT_DIRECTORY) serial_write("FAT16: path is not a directory.\n");
+    else if (result == FAT16_ERR_IS_DIRECTORY) serial_write("FAT16: path is a directory.\n");
+    else if (result == FAT16_ERR_BUFFER) serial_write("FAT16: result exceeds the command buffer.\n");
+    else if (result == FAT16_ERR_CORRUPT) serial_write("FAT16: invalid or damaged cluster chain.\n");
+    else serial_write("FAT16: read failed or invalid path.\n");
+}
+
+static void command_fatvol(void) {
+    size_t count = fat16_volume_count();
+    if (!count) { serial_write("No FAT16 volumes mounted.\\n"); return; }
+    for (size_t i = 0; i < count; ++i) {
+        const fat16_volume_t *volume = fat16_volume_at(i);
+        serial_write(fat16_volume_device_name(volume));
+        serial_write(" [read-only], sectors: ");
+        serial_write_hex(fat16_volume_total_sectors(volume));
+        serial_write(", clusters: ");
+        serial_write_hex(fat16_volume_cluster_count(volume));
+        serial_write("\\n");
+    }
+}
+
+static void command_fls(const char *path) {
+    const fat16_volume_t *volume = fat16_volume_at(0);
+    if (!volume) { serial_write("No FAT16 volume mounted.\\n"); return; }
+    fat16_entry_t entries[32];
+    size_t count = 0;
+    int result = fat16_list(volume, path && *path ? path : "/", entries, 32, &count);
+    if (result != FAT16_OK && result != FAT16_ERR_BUFFER) {
+        print_fat_error(result);
+        return;
+    }
+    size_t shown = count < 32 ? count : 32;
+    for (size_t i = 0; i < shown; ++i) {
+        serial_write(entries[i].is_directory ? "[DIR]  " : "[FILE] ");
+        serial_write(entries[i].name);
+        if (!entries[i].is_directory) {
+            serial_write("  ");
+            serial_write_hex(entries[i].size);
+        }
+        serial_write("\\n");
+    }
+    if (count == 0) serial_write("(empty)\\n");
+    if (count > shown) serial_write("FAT16 listing truncated.\\n");
+}
+
+static void command_fcat(const char *path) {
+    const fat16_volume_t *volume = fat16_volume_at(0);
+    if (!volume) { serial_write("No FAT16 volume mounted.\\n"); return; }
+    if (!path || !*path) { serial_write("Usage: fcat PATH\\n"); return; }
+    char buffer[2048];
+    size_t size = 0;
+    int result = fat16_read(volume, path, buffer, sizeof(buffer), &size);
+    if (result != FAT16_OK) { print_fat_error(result); return; }
+    for (size_t i = 0; i < size; ++i) {
+        if (buffer[i] == '\\n') serial_write_char('\\r');
+        serial_write_char(buffer[i]);
+    }
+    if (!size || buffer[size - 1] != '\\n') serial_write("\\n");
+}
+
 static void execute_command(char *line) {
     while (*line == ' ' || *line == '\t') ++line;
     if (*line == '\0') return;
@@ -187,7 +254,10 @@ static void execute_command(char *line) {
             else serial_write(" [read-only]");
             serial_write("\n");
         }
-    } else if (text_equal(line, "echo")) {
+    } else if (text_equal(line, "fatvol")) command_fatvol();
+    else if (text_equal(line, "fls")) command_fls(argument);
+    else if (text_equal(line, "fcat")) command_fcat(argument);
+    else if (text_equal(line, "echo")) {
         serial_write(argument); serial_write("\n");
     } else {
         serial_write("Unknown command: "); serial_write(line);
@@ -200,6 +270,7 @@ _Noreturn void shell_task(void) {
     unsigned length = 0;
     serial_write("\nFChicken Shell 0.3.0\n");
     serial_write("FChicken Files RAM filesystem is mounted at /.\n");
+    if (fat16_volume_count()) serial_write("FAT16 disk volumes are available read-only with fls/fcat.\n");
     serial_write("Type 'help' to see available commands.\n");
     print_prompt();
     for (;;) {
