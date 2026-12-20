@@ -32,7 +32,7 @@ Use the disks command to list registered devices and discovered primary partitio
 
 Run make test-storage to build a hosted mock-device test. It checks block range validation, duplicate registration, sector reads/writes and partition LBA translation without touching a physical disk.
 
-The kernel build compiles the ATA driver with the same strict warning flags as the rest of the freestanding kernel.
+The kernel build compiles the ATA and FAT16 drivers with strict warnings and an explicit baseline x86-64 target, avoiding accidental use of newer BMI/SIMD instructions. Block-device operations are currently expected to be serialized; the registry and ATA PIO driver do not yet provide locking for concurrent callers.
 
 ## Next filesystem milestone
 
