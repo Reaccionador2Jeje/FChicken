@@ -1,23 +1,34 @@
 # FChicken
 
-**Fried Chicken** is an independent AtDev operating-system project built around its own hybrid kernel. It is not a Linux distribution and does not use the Linux kernel.
+**Fried Chicken** is an independent AtDev operating-system project built around its own kernel. It is not a Linux distribution and does not use the Linux kernel.
 
-## Status
+## Current status — 0.3.0 development
 
-The active x86_64 target boots in QEMU. The 0.2.0 development line adds FChicken Files: a bounded hierarchical RAM filesystem exposed through the interactive shell. CI builds a BIOS/UEFI hybrid ISO, checks the kernel ELF, boots it in QEMU, and verifies kernel initialization and shell commands. FChicken remains an early-stage kernel, not a complete general-purpose operating system.
+The active x86_64 kernel boots through Limine and has early memory management, paging, a cooperative scheduler, a serial shell and FChicken Files.
+
+The 0.2.0 milestone introduced a bounded hierarchical RAM-backed VFS. The 0.3.0 development milestone adds:
+- A fixed block-device registry with checked sector ranges and read-only handling.
+- A polling ATA PIO driver for the primary legacy IDE channel (master and slave), using LBA28.
+- MBR primary-partition discovery with extent and overlap validation.
+- A disks shell command to inspect registered disks and partitions.
+- Hosted mock-device tests and a QEMU smoke test using a disposable IDE disk image.
+
+**Important:** FChicken Files is still a volatile RAM filesystem. The kernel can now discover block devices and read/write sectors, but it does not yet mount a persistent on-disk filesystem. FAT16 read-only mounting is the next filesystem milestone.
+
+FChicken remains an early-stage kernel, not a complete general-purpose operating system.
 
 ## Ecosystem roadmap
 
 The ecosystem is developed in this order. **FChicken Desktop is intentionally last.**
 
 1. **FChicken Shell** — interactive command interpreter and system console.
-2. **FChicken Files** — filesystem abstraction, storage drivers and file utilities.
+2. **FChicken Files** — VFS, storage drivers, mount points and file utilities.
 3. **FChicken Packages** — package format, local installer and repository client.
 4. **FChicken System** — service lifecycle, users, configuration and startup management.
 5. **FChicken Applications** — base utilities and application runtime.
 6. **FChicken Desktop** — graphical environment, window manager, panel, settings and graphical applications.
 
-These components will be implemented as working software, not mock interfaces. The shell currently runs as a cooperative kernel task over the COM1 serial console. It supports system diagnostics and filesystem commands: help, clear, uname, version, mem, tasks, pwd, ls, cd, mkdir, touch, write, append, cat, stat, rm, df and echo. A serial console is a development interface, not the final interactive experience.
+The shell currently runs as a cooperative kernel task over the COM1 serial console. It supports system diagnostics, RAM filesystem commands and disks. A serial console is a development interface, not the final interactive experience.
 
 ## Multi-generation computer goal
 
@@ -39,14 +50,15 @@ The Z80 and 6502 systems have very different memory maps, firmware and periphera
 - GDT, IDT and CPU exception reporting.
 - Legacy 8259 PIC routing and PIT system tick at approximately 100 Hz.
 - Limine memory-map and HHDM readers, a 4 KiB physical free-page list with basic invalid/double-free rejection, a page-backed kernel bump heap (single-page allocations up to 4 KiB), and initial x86_64 four-level paging primitives.
-- Cooperative round-robin scheduler with two diagnostic tasks and one shell task.
+- Cooperative round-robin scheduler with diagnostic tasks and one shell task.
 - COM1 serial input/output and a command interpreter.
+- Block-device API, ATA PIO LBA28 driver and primary MBR partition devices.
 
-FChicken Files currently uses a volatile RAM-backed filesystem: its contents are lost on reboot. The new block layer can read and write ATA sectors and expose primary MBR partitions, but no on-disk filesystem is mounted yet. It supports up to 96 total nodes (including root), names up to 31 bytes and file contents up to 511 bytes per file. It is a kernel-integrated VFS foundation, not yet a disk filesystem; persistent storage drivers, mountable filesystems, permissions and concurrent access control remain future work. The memory and paging layers remain early foundations: no independent process address spaces, user-mode execution or comprehensive allocator ownership tracking yet. The current shell and filesystem run as privileged kernel code and must not be treated as a security boundary.
+The current RAM VFS supports up to 96 total nodes (including root), names up to 31 bytes and file contents up to 511 bytes per file. It is a kernel-integrated VFS foundation, not yet a persistent disk filesystem. Permissions, independent process address spaces, user-mode execution, comprehensive allocator ownership tracking and concurrent filesystem access control remain future work. The current shell and filesystem run as privileged kernel code and must not be treated as a security boundary.
 
 ## Build prerequisites
 
-Use an x86_64 development environment with GCC, GNU Make, Git, curl, xorriso, NASM, Autoconf, Automake, M4, patch, and x86_64 ELF binutils.
+Use an x86_64 development environment with GCC, GNU Make, Git, curl, xorriso, tar and x86_64 ELF binutils. QEMU is required for the emulator smoke test.
 
 Build the kernel ELF:
 
@@ -57,6 +69,13 @@ make
 
 The kernel ELF is written to build/fchicken.elf.
 
+Run hosted regression tests:
+
+~~~sh
+make test-vfs
+make test-storage
+~~~
+
 Build a bootable BIOS/UEFI hybrid ISO:
 
 ~~~sh
@@ -64,39 +83,59 @@ make prepare
 make iso
 ~~~
 
-The ISO is written to build/FChicken-0.2.0-x86_64.iso. The ISO target downloads pinned Limine boot files, verifies their SHA-256 checksum, builds Limine's installer utility, and packages the FChicken kernel.
+The ISO is written to build/FChicken-0.3.0-x86_64.iso. The ISO target downloads pinned Limine boot files, verifies their SHA-256 checksum, builds Limine's installer utility and packages the FChicken kernel.
 
-Test in QEMU:
+## QEMU testing
+
+The kernel workflow creates a disposable 32 MiB disk image with a test MBR partition and attaches it as a legacy IDE disk. The smoke test checks ATA detection and partition discovery. It does not write to a physical disk.
+
+For a manual boot without a test disk:
 
 ~~~sh
-qemu-system-x86_64 -machine q35 -m 256M \
-  -cdrom build/FChicken-0.1.0-x86_64.iso \
+qemu-system-x86_64 -machine pc -m 256M \
+  -cdrom build/FChicken-0.3.0-x86_64.iso \
   -boot d -serial stdio
 ~~~
 
-GitHub Actions runs the build and QEMU serial-command smoke test and uploads the ISO artifact.
+## FChicken Files shell quick start
 
-## ISO size policy
+After booting, the RAM filesystem starts with / as the working directory. Try:
 
-FChicken should remain small. The earlier verified development ISO was approximately 4.2 MiB. This is not a claim about installed footprint or RAM requirements. The shell additions may change the size slightly; CI measures the current artifact. Each future port will have its own image format and size target.
+~~~text
+mkdir /home
+touch /home/notes.txt
+write /home/notes.txt Hello from FChicken
+append /home/notes.txt  Files is working
+cat /home/notes.txt
+ls /home
+stat /home/notes.txt
+df
+disks
+~~~
+
+Files created through the current VFS are lost on reboot. The disks command lists hardware block devices and discovered primary partitions; it does not mean a disk filesystem is mounted.
+
+## Storage limitations
+
+The ATA driver currently supports only the primary legacy IDE channel and LBA28 polling transfers. It does not implement AHCI, NVMe, DMA, GPT, extended/logical MBR partitions or secondary IDE channels. The partition scanner exposes only primary MBR entries and rejects invalid or overlapping ranges.
+
+Never point experimental filesystem code at a disk containing personal or important data. Use disposable QEMU images and keep backups. See docs/storage.md for the current architecture and next steps.
 
 ## Repository layout
 
-- .github/workflows/: build, ISO packaging and QEMU smoke test.
+- .github/workflows/: build, hosted tests, ISO packaging and QEMU smoke tests.
 - boot/: Limine configuration.
+- docs/: architecture, storage, editions and roadmap documentation.
 - kernel/arch/: architecture-specific implementations and port specifications.
-- kernel/core/: kernel startup, memory management, scheduler, shell, VFS and target descriptor.
+- kernel/core/: kernel startup, memory management, scheduler, shell, VFS, block layer and partition discovery.
 - kernel/include/: kernel interfaces.
 - kernel/lib/: portable freestanding routines.
-- kernel/drivers/: device drivers.
+- kernel/drivers/: serial and ATA PIO drivers.
 - linker/: x86_64 linker script.
 - scripts/: build helpers.
+- tests/: hosted regression tests.
 
-## Storage development status
-
-The x86_64 development kernel can probe ATA devices on the primary legacy IDE channel, register LBA28 block devices, scan primary MBR partition entries and list detected devices with the disks command. This is an early polling driver, not AHCI/NVMe support. Do not use an important disk for experiments; later filesystem write support must be tested against disposable images in QEMU first. See docs/storage.md.
-
-## FChicken Files shell quick start\n\nAfter booting, the filesystem starts with `/` as the working directory. Try:\n\n~~~text\nmkdir /home\ntouch /home/notes.txt\nwrite /home/notes.txt Hello from FChicken\nappend /home/notes.txt  Files is working\ncat /home/notes.txt\nls /home\nstat /home/notes.txt\ndf\n~~~\n\nThe current filesystem is volatile RAM storage. Do not store data that must survive a reboot.\n\nThe project name is **FChicken**. Its expanded name is **Fried Chicken**. Do not append “OS” to the name.
+The project name is **FChicken**. Its expanded name is **Fried Chicken**. Do not append “OS” to the name.
 
 ## License
 
