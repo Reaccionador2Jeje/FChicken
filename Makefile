@@ -1,7 +1,7 @@
 CC := gcc
 BUILD := build
 KERNEL := $(BUILD)/fchicken.elf
-ISO := $(BUILD)/FChicken-0.1.0-x86_64.iso
+ISO := $(BUILD)/FChicken-0.2.0-x86_64.iso
 LIMINE_VERSION := 12.11.3
 LIMINE_BINARY_DIR := $(BUILD)/limine-binary
 LIMINE_TOOL := $(LIMINE_BINARY_DIR)/limine
