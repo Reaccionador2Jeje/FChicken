@@ -104,6 +104,7 @@ static int create_node(const char *path, int directory) {
     char name[VFS_NAME_MAX + 1];
     int parent = resolve_parent(path, name);
     if (parent == VFS_INVALID_NODE || !nodes[parent].directory ||
+        string_equal(name, ".") || string_equal(name, "..") ||
         find_child(parent, name) != VFS_INVALID_NODE) return -1;
     int slot = VFS_INVALID_NODE;
     for (int i = 1; i < VFS_MAX_NODES; ++i) {
@@ -233,7 +234,10 @@ int vfs_stat(const char *path, vfs_stat_t *result) {
 
 int vfs_remove(const char *path) {
     int index = resolve_path(path);
-    if (index <= 0 || index == current_directory) return -1;
+    if (index <= 0) return -1;
+    for (int ancestor = current_directory; ancestor != 0; ancestor = nodes[ancestor].parent)
+        if (ancestor == index) return -1;
+    if (index == current_directory) return -1;
     if (nodes[index].directory) {
         for (int i = 1; i < VFS_MAX_NODES; ++i)
             if (nodes[i].used && nodes[i].parent == index) return -2;
