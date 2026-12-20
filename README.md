@@ -58,7 +58,7 @@ The current RAM VFS supports up to 96 total nodes (including root), names up to 
 
 ## Build prerequisites
 
-Use an x86_64 development environment with GCC, GNU Make, Git, curl, xorriso, tar and x86_64 ELF binutils. QEMU is required for the emulator smoke test.
+Use an x86_64 development environment with GCC, GNU Make, Git, curl, xorriso, tar and x86_64 ELF binutils. Kernel C code is compiled for the baseline x86-64 ISA rather than the build host's newest extensions. QEMU is required for the emulator smoke test.
 
 Build the kernel ELF:
 
@@ -112,6 +112,9 @@ ls /home
 stat /home/notes.txt
 df
 disks
+fatvol
+fls /
+fcat HELLO.TXT
 ~~~
 
 Files created through the current VFS are lost on reboot. The disks command lists hardware block devices and discovered primary partitions. fatvol reports read-only FAT16 mounts; fls and fcat browse their contents.
