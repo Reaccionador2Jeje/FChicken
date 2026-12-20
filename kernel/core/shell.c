@@ -45,6 +45,7 @@ static void print_help(void) {
     serial_write("  rm PATH               Remove a file or empty directory\n");
     serial_write("  df                    Show FChicken Files capacity\n");
     serial_write("  disks                 List detected block devices and partitions\n");
+    serial_write("  disks                 List detected block devices and partitions\n");
     serial_write("  echo TEXT             Print TEXT\n");
 }
 
