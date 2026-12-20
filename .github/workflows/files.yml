@@ -7,10 +7,12 @@ on:
       - "kernel/core/vfs.c"
       - "kernel/core/block.c"
       - "kernel/core/partition.c"
+      - "kernel/core/fat16.c"
       - "kernel/drivers/ata_pio.c"
       - "kernel/include/vfs.h"
       - "kernel/include/block.h"
       - "kernel/include/partition.h"
+      - "kernel/include/fat16.h"
       - "kernel/include/ata_pio.h"
       - "kernel/lib/memory.c"
       - "tests/**"
@@ -50,7 +52,9 @@ jobs:
       - name: Run filesystem tests
         run: ./build/vfs-test
       - name: Test block layer and MBR partitions
-        run: make test-storage
+        run: |
+          make test-storage
+          make test-fat16
       - name: Build freestanding kernel
         run: |
           sudo apt-get update
