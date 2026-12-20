@@ -5,6 +5,10 @@ on:
   pull_request:
     branches: [main]
   workflow_dispatch:
+
+permissions:
+  contents: read
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -15,22 +19,41 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y gcc make git binutils curl xorriso qemu-system-x86
+      - name: Run hosted filesystem and storage tests
+        run: |
+          make test-vfs
+          make test-storage
       - name: Fetch Limine protocol headers
         run: make prepare
       - name: Build kernel and bootable ISO
         run: make iso
       - name: Verify kernel ELF and ISO
         run: |
-          file build/fchicken.elf build/FChicken-0.1.0-x86_64.iso
+          file build/fchicken.elf build/FChicken-0.3.0-x86_64.iso
           readelf -h build/fchicken.elf
-          test -s build/FChicken-0.1.0-x86_64.iso
-          du -h build/FChicken-0.1.0-x86_64.iso
-      - name: Smoke test in QEMU
+          test -s build/FChicken-0.3.0-x86_64.iso
+          du -h build/FChicken-0.3.0-x86_64.iso
+      - name: Create disposable MBR test disk
+        run: |
+          truncate -s 32M build/test-disk.img
+          python3 - <<'PY'
+          import struct
+          mbr = bytearray(512)
+          entry = bytearray(16)
+          entry[4] = 0x06
+          struct.pack_into("<II", entry, 8, 2048, 60000)
+          mbr[446:462] = entry
+          mbr[510:512] = b"\x55\xaa"
+          with open("build/test-disk.img", "r+b") as disk:
+              disk.write(mbr)
+          PY
+      - name: Smoke test in QEMU with an IDE disk
         shell: bash
         run: |
           set +e
-          printf 'help\nuname\nversion\nmem\ntasks\necho shell-test\n' | timeout 12s qemu-system-x86_64 \
-            -machine q35 -m 256M -cdrom build/FChicken-0.1.0-x86_64.iso \
+          printf 'help\nuname\nversion\nmem\ntasks\necho shell-test\n' | timeout 15s qemu-system-x86_64 \
+            -machine pc -m 256M -cdrom build/FChicken-0.3.0-x86_64.iso \
+            -drive file=build/test-disk.img,format=raw,if=ide,index=0 \
             -boot d -display none -serial stdio -monitor none -no-reboot \
             > build/qemu-serial.log 2>&1
           status=$?
@@ -44,10 +67,12 @@ jobs:
           grep -q "Map/write/translate/unmap test passed" build/qemu-serial.log
           grep -q "Global descriptor table loaded" build/qemu-serial.log
           grep -q "Interrupt descriptor table loaded" build/qemu-serial.log
+          grep -q "ATA PIO device ata0 detected" build/qemu-serial.log
+          grep -q "MBR partition ata0p1 found" build/qemu-serial.log
           grep -q "PIT interrupt received" build/qemu-serial.log
           grep -q "TASK 2" build/qemu-serial.log
-          grep -q "FChicken Shell 0.1.0" build/qemu-serial.log
-          grep -q "FChicken Shell commands:" build/qemu-serial.log
+          grep -q "FChicken Shell 0.3.0" build/qemu-serial.log
+          grep -q "FChicken Shell 0.3.0 - command reference" build/qemu-serial.log
           grep -q "FChicken x86_64" build/qemu-serial.log
           grep -q "shell-test" build/qemu-serial.log
           if [ "$status" -ne 0 ] && [ "$status" -ne 124 ]; then
@@ -57,7 +82,7 @@ jobs:
       - name: Upload bootable ISO
         uses: actions/upload-artifact@v4
         with:
-          name: FChicken-0.1.0-x86_64-ISO
-          path: build/FChicken-0.1.0-x86_64.iso
+          name: FChicken-0.3.0-x86_64-ISO
+          path: build/FChicken-0.3.0-x86_64.iso
           if-no-files-found: error
           retention-days: 14
