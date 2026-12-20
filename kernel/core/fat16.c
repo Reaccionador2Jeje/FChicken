@@ -253,8 +253,12 @@ int fat16_mount_device(const block_device_t *device) {
         if (volumes[i].device == device) return FAT16_OK;
     if (mounted_volumes >= FAT16_MAX_VOLUMES) return FAT16_ERR_FULL;
 
+    serial_write("[ FAT16 ] Reading BPB from ");
+    serial_write(device->name);
+    serial_write("\n");
     uint8_t boot[FAT16_SECTOR_SIZE];
     if (block_read(device, 0, 1, boot) != BLOCK_OK) return FAT16_ERR_IO;
+    serial_write("[ FAT16 ] BPB sector read\n");
     if (boot[510] != 0x55 || boot[511] != 0xAA) return FAT16_ERR_INVALID;
 
     uint16_t bytes_per_sector = read_le16(boot + 11);
@@ -280,6 +284,7 @@ int fat16_mount_device(const block_device_t *device) {
     uint32_t first_data = first_root + root_dir_sectors;
     if (first_data >= total_sectors) return FAT16_ERR_INVALID;
     uint32_t cluster_count = (total_sectors - first_data) / sectors_per_cluster;
+    serial_write("[ FAT16 ] BPB geometry parsed\n");
     if (cluster_count < 4085 || cluster_count > 65524)
         return FAT16_ERR_INVALID;
     uint32_t fat_entries = (uint32_t)sectors_per_fat * FAT16_SECTOR_SIZE / 2U;
