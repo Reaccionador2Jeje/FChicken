@@ -6,6 +6,7 @@
 #include "pmm.h"
 #include "heap.h"
 #include "vfs.h"
+#include "block.h"
 
 #define SHELL_LINE_MAX 128
 #define SHELL_LIST_MAX 32
@@ -169,6 +170,22 @@ static void execute_command(char *line) {
         serial_write("\nFile data used: "); serial_write_hex(vfs_used_bytes());
         serial_write(" / "); serial_write_hex(vfs_capacity_bytes());
         serial_write(" bytes\n");
+    } else if (text_equal(line, "disks")) {
+        size_t count = block_device_count();
+        if (count == 0) serial_write("No block devices detected.\\n");
+        for (size_t i = 0; i < count; ++i) {
+            const block_device_t *device = block_device_at(i);
+            if (!device) continue;
+            serial_write(device->name);
+            serial_write("  ");
+            serial_write_hex(device->sector_count);
+            serial_write(" sectors, ");
+            serial_write_hex(device->sector_size);
+            serial_write(" bytes/sector");
+            if (device->flags & BLOCK_WRITABLE) serial_write(" [read/write]");
+            else serial_write(" [read-only]");
+            serial_write("\\n");
+        }
     } else if (text_equal(line, "echo")) {
         serial_write(argument); serial_write("\n");
     } else {
