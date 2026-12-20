@@ -49,6 +49,18 @@ static int partition_flush(void *context) {
         block_flush(partition->parent) == BLOCK_OK ? 0 : -1;
 }
 
+static int overlaps_existing(const block_device_t *parent, uint64_t start, uint64_t count) {
+    uint64_t end = start + count;
+    for (size_t i = 0; i < partitions_used; ++i) {
+        const partition_device_t *existing = &partitions[i];
+        if (existing->parent != parent) continue;
+        uint64_t existing_start = existing->info.start_lba;
+        uint64_t existing_end = existing_start + existing->info.sector_count;
+        if (start < existing_end && existing_start < end) return 1;
+    }
+    return 0;
+}
+
 static void scan_device(const block_device_t *device) {
     if (!device || device->sector_size != BLOCK_SECTOR_SIZE ||
         device->sector_count < 2) return;
