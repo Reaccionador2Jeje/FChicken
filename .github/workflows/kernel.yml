@@ -51,7 +51,7 @@ jobs:
         shell: bash
         run: |
           set +e
-          printf 'help\nuname\nversion\nmem\ntasks\necho shell-test\n' | timeout 15s qemu-system-x86_64 \
+          { sleep 2; printf 'help\nuname\nversion\nmem\ntasks\necho shell-test\n'; } | timeout 15s qemu-system-x86_64 \
             -machine pc -m 256M -cdrom build/FChicken-0.3.0-x86_64.iso \
             -drive file=build/test-disk.img,format=raw,if=ide,index=0 \
             -boot d -display none -serial stdio -monitor none -no-reboot \
