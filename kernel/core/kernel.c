@@ -9,6 +9,9 @@
 #include "scheduler.h"
 #include "target.h"
 #include "vfs.h"
+#include "block.h"
+#include "ata_pio.h"
+#include "partition.h"
 
 void kernel_main(struct limine_memmap_response *memmap, uint64_t hhdm_offset) {
     const fchicken_target_info_t *target = fchicken_target_info();
@@ -100,6 +103,14 @@ void kernel_main(struct limine_memmap_response *memmap, uint64_t hhdm_offset) {
     serial_write("[ OK ] FChicken Files RAM filesystem initialized\n");
     serial_write("[ OK ] Filesystem create/read/write/append test passed\n");
     serial_write("[ OK ] Directory navigation and working-directory test passed\n");
+
+    serial_write("[ OK ] Directory navigation and working-directory test passed\\n");
+
+    block_init();
+    ata_pio_init();
+    partition_scan_all();
+    serial_write("[ OK ] Block device registry initialized\\n");
+    serial_write("[ OK ] MBR primary partition scan completed\\n");
 
     interrupts_init();
     pit_init(100);
