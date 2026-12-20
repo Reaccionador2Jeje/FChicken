@@ -350,9 +350,10 @@ int fat16_list(const fat16_volume_t *volume, const char *path,
     size_t count = 0;
     uint8_t sector[FAT16_SECTOR_SIZE];
     uint16_t cluster = is_root ? 0 : target.first_cluster;
+    int chain_finished = is_root;
     if (!is_root && !valid_cluster(volume, cluster)) return FAT16_ERR_CORRUPT;
 
-    for (uint32_t walked = 0; walked <= volume->cluster_count; ++walked) {
+    for (uint32_t walked = 0; walked < volume->cluster_count; ++walked) {
         uint32_t sector_count = is_root ? volume->root_dir_sectors :
                                 volume->sectors_per_cluster;
         uint32_t first_sector = is_root ? volume->first_root_sector :
@@ -379,13 +380,14 @@ int fat16_list(const fat16_volume_t *volume, const char *path,
                 ++count;
             }
         }
-        if (is_root) break;
+        if (is_root) { chain_finished = 1; break; }
         uint16_t next = 0;
         rc = next_cluster(volume, cluster, &next);
         if (rc != FAT16_OK) return rc;
-        if (next == 0) break;
+        if (next == 0) { chain_finished = 1; break; }
         cluster = next;
     }
+    if (!chain_finished) return FAT16_ERR_CORRUPT;
     if (count_out) *count_out = count;
     return count > capacity ? FAT16_ERR_BUFFER : FAT16_OK;
 }
