@@ -1,6 +1,7 @@
 #include <stdint.h>
 #include <limine.h>
 #include "kernel.h"
+#include "console.h"
 
 __attribute__((used, section(".limine_requests_start")))
 static volatile uint64_t requests_start_marker[] = LIMINE_REQUESTS_START_MARKER;
@@ -20,6 +21,11 @@ static volatile struct limine_hhdm_request hhdm_request = {
     .revision = 0
 };
 
+__attribute__((used, section(".limine_requests")))
+static volatile struct limine_framebuffer_request framebuffer_request = {
+    .id = LIMINE_FRAMEBUFFER_REQUEST_ID, .revision = 0
+};
+
 __attribute__((used, section(".limine_requests_end")))
 static volatile uint64_t requests_end_marker[] = LIMINE_REQUESTS_END_MARKER;
 
@@ -32,6 +38,8 @@ _Noreturn void _start(void) {
         for (;;) __asm__ volatile ("cli; hlt");
     }
 
+    if (framebuffer_request.response && framebuffer_request.response->framebuffer_count)
+        console_init(framebuffer_request.response->framebuffers[0]);
     kernel_main(memmap_request.response, hhdm_request.response->offset);
 
     for (;;) __asm__ volatile ("cli; hlt");
