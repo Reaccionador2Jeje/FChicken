@@ -1,5 +1,6 @@
 #include <stdint.h>
 #include "serial.h"
+#include "console.h"
 #define COM1 0x3F8
 #define COM1_LSR (COM1 + 5)
 #define LSR_RX_READY 0x01
@@ -20,6 +21,7 @@ void serial_init(void) {
     outb(COM1 + 4, 0x0B);
 }
 void serial_write_char(char c) {
+    console_putc(c);
     while ((inb(COM1_LSR) & LSR_TX_READY) == 0) __asm__ volatile ("pause");
     outb(COM1, (uint8_t)c);
 }
