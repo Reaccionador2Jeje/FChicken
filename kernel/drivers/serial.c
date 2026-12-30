@@ -52,13 +52,7 @@ static int keyboard_read(char *character) {
         [44]='z',[45]='x',[46]='c',[47]='v',[48]='b',[49]='n',[50]='m',[51]=',',[52]='.',[53]='/',[57]=' '
     };
     static const char shifted[128] = {
-        [2]='!',[3]='@',[4]='#',[5]='(char *character) {
-    if (!character) return 0;
-    if ((inb(COM1_LSR) & LSR_RX_READY) == 0) return keyboard_read(character);
-    *character = (char)inb(COM1);
-    return 1;
-}
-,[6]='%',[7]='^',[8]='&',[9]='*',[10]='(',[11]=')',[12]='_',[13]='+',
+        [2]='!',[3]='@',[4]='#',[5]='$',[6]='%',[7]='^',[8]='&',[9]='*',[10]='(',[11]=')',[12]='_',[13]='+',
         [26]='{',[27]='}',[39]=':',[40]='"',[41]='~',[43]='|',[51]='<',[52]='>',[53]='?'
     };
     uint8_t status = inb(0x64);
@@ -80,7 +74,8 @@ static int keyboard_read(char *character) {
 }
 
 int serial_read_char_nonblocking(char *character) {
-    if (!character || (inb(COM1_LSR) & LSR_RX_READY) == 0) return 0;
+    if (!character) return 0;
+    if ((inb(COM1_LSR) & LSR_RX_READY) == 0) return keyboard_read(character);
     *character = (char)inb(COM1);
     return 1;
 }
