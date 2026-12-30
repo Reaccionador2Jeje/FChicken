@@ -1,5 +1,6 @@
 #include "serial.h"
 #include "ramfs.h"
+#include "ata.h"
 static int text_equal(const char *left, const char *right) {
     while (*left && *right && *left == *right) { ++left; ++right; }
     return *left == '\0' && *right == '\0';
@@ -9,7 +10,8 @@ static int text_equal(const char *left, const char *right) {
 #define FILE_COUNT 128
 #define FILE_NAME 128
 #define FILE_DATA 4096
-static struct { char name[FILE_NAME]; char data[FILE_DATA]; int directory; } files[FILE_COUNT];
+typedef struct { char name[FILE_NAME]; char data[FILE_DATA]; int directory; } entry_t;
+static entry_t files[FILE_COUNT], staging[FILE_COUNT];
 
 static unsigned text_length(const char *s) {
     unsigned n = 0; while (s[n]) ++n; return n;
@@ -27,7 +29,7 @@ static int resolve_path(const char *arg, char *out) {
     unsigned n = 0;
     if (*arg != '/') {
         text_copy(out, cwd); n = text_length(out);
-        if (n > 1) out[n++] = '/';
+        if (n > 1) { if (n + 1 >= FILE_NAME) return 0; out[n++] = '/'; }
     }
     while (*arg) {
         if (n + 1 >= FILE_NAME || *arg <= ' ') return 0;
@@ -75,9 +77,64 @@ static int file_create(const char *name) {
     }
     return -1;
 }
+
+#define SNAP_SECTORS ((sizeof(files)+511)/512)
+static uint32_t checksum(const unsigned char *p,unsigned n) {
+    uint32_t h=2166136261u;
+    while(n--) h=(h ^ *p++)*16777619u;
+    return h;
+}
+static int disk_ready(void) {
+    uint16_t s[256];
+    if(ata_identify(s)) return 0;
+    uint32_t capacity=(uint32_t)s[60]|((uint32_t)s[61]<<16);
+    if(capacity != 4096 || ata_read_sector(0,s)) return 0;
+    const unsigned char *p=(const unsigned char *)s;
+    const char *magic="FCHICKEN-RAMFS-DISK-v1";
+    while(*magic) if(*p++!=(unsigned char)*magic++) return 0;
+    return 1;
+}
+static int snapshot(int save) {
+    uint16_t s[256];
+    unsigned char *bytes=(unsigned char *)(save ? files : staging);
+    if(!disk_ready()) return -1;
+    for(unsigned i=0;i<SNAP_SECTORS;i++){
+        unsigned char *p=(unsigned char *)s;
+        if(save){
+            for(unsigned j=0;j<512;j++){
+                unsigned k=i*512+j;
+                p[j]=k<sizeof(files)?bytes[k]:0;
+            }
+            if(ata_write_sector(i+2,s)) return -1;
+        }else{
+            if(ata_read_sector(i+2,s)) return -1;
+            for(unsigned j=0;j<512 && i*512+j<sizeof(files);j++) bytes[i*512+j]=p[j];
+        }
+    }
+    uint32_t hash=checksum(bytes,sizeof(files));
+    if(save){
+        for(unsigned j=0;j<256;j++) s[j]=0;
+        s[0]=0x4643;s[1]=1;s[2]=(uint16_t)hash;s[3]=(uint16_t)(hash>>16);
+        return ata_write_sector(1,s);
+    }
+    if(ata_read_sector(1,s)||s[0]!=0x4643||s[1]!=1||
+       hash!=((uint32_t)s[2]|((uint32_t)s[3]<<16))) return -1;
+    for(unsigned i=0;i<FILE_COUNT;i++){
+        if(staging[i].name[FILE_NAME-1] || staging[i].data[FILE_DATA-1] ||
+           (staging[i].directory!=0 && staging[i].directory!=1)) return -1;
+        if(staging[i].name[0] && staging[i].name[0]!='/') return -1;
+    }
+    for(unsigned i=0;i<sizeof(files);i++) ((unsigned char *)files)[i]=bytes[i];
+    text_copy(cwd,"/");
+    return 0;
+}
+
 int file_command(const char *cmd, char *arg) {
     char path[FILE_NAME];
-    if (text_equal(cmd, "pwd")) {
+    if (text_equal(cmd,"savefs") || text_equal(cmd,"loadfs")) {
+        if(snapshot(text_equal(cmd,"savefs"))) serial_write("Snapshot failed: dedicated FChicken disk required or invalid snapshot\n");
+        else serial_write("Snapshot complete\n");
+    } else if (text_equal(cmd, "pwd")) {
         serial_write(cwd); serial_write("\n");
     } else if (text_equal(cmd, "cd")) {
         if (text_equal(arg, "..")) {
