@@ -129,8 +129,49 @@ static int snapshot(int save) {
     return 0;
 }
 
+
+static int package_command(const char *cmd,const char *arg){
+    static const char *names[]={"welcome","sysinfo","manual"};
+    static const char *contents[]={"Welcome to Fried Chicken!","FChicken native kernel - use uname, mem, tasks and diskinfo.","Use mkdir, cd, ls, write, cat, savefs and loadfs."};
+    if(text_equal(cmd,"pkg-list")){
+        for(unsigned i=0;i<3;i++){serial_write(names[i]);serial_write("\n");}
+        return 1;
+    }
+    if(!text_equal(cmd,"pkg-install") && !text_equal(cmd,"pkg-remove") && !text_equal(cmd,"pkg-installed")) return 0;
+    if(text_equal(cmd,"pkg-installed")){
+        for(unsigned i=0;i<FILE_COUNT;i++) if(files[i].name[0] && child_of(files[i].name,"/packages")){
+            serial_write(files[i].name);serial_write("\n");
+        }
+        return 1;
+    }
+    for(unsigned i=0;i<3;i++) if(text_equal(arg,names[i])){
+        char path[FILE_NAME]="/packages/";
+        text_copy(path+10,names[i]);
+        int slot=file_find(path);
+        if(text_equal(cmd,"pkg-remove")){
+            if(slot<0 || files[slot].directory) serial_write("Package not installed\n");
+            else {files[slot].name[0]=0;files[slot].data[0]=0;serial_write("Package removed\n");}
+            return 1;
+        }
+        if(!is_dir("/packages")){
+            if(file_find("/packages")>=0){serial_write("Package directory conflict\n");return 1;}
+            int dir=file_create("/packages");
+            if(dir<0){serial_write("Filesystem full\n");return 1;}
+            files[dir].directory=1;
+        }
+        if(slot>=0){serial_write("Package path already exists\n");return 1;}
+        slot=file_create(path);
+        if(slot<0)serial_write("Filesystem full\n");
+        else {text_copy(files[slot].data,contents[i]);serial_write("Package installed\n");}
+        return 1;
+    }
+    serial_write("Unknown bundled package\n");
+    return 1;
+}
+
 int file_command(const char *cmd, char *arg) {
     char path[FILE_NAME];
+    if (package_command(cmd,arg)) return 1;
     if (text_equal(cmd,"savefs") || text_equal(cmd,"loadfs")) {
         if(snapshot(text_equal(cmd,"savefs"))) serial_write("Snapshot failed: dedicated FChicken disk required or invalid snapshot\n");
         else serial_write("Snapshot complete\n");
