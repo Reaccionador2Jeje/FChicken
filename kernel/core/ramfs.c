@@ -219,8 +219,90 @@ static int system_command(const char *cmd,const char *arg){
     return 0;
 }
 
+
+/* FCVM1: printable hexadecimal bytecode, eight unsigned registers. */
+static int vm_hex(char c){
+    if(c>='0'&&c<='9')return c-'0';
+    if(c>='a'&&c<='f')return c-'a'+10;
+    if(c>='A'&&c<='F')return c-'A'+10;
+    return -1;
+}
+static int vm_run(const char *src){
+    static unsigned char program[2048];
+    unsigned n=0,pc=0;
+    uint32_t r[8]={0};
+    if(!src[0]||!src[1]||!src[2]||!src[3]||!src[4]||
+       src[0]!='F'||src[1]!='C'||src[2]!='V'||src[3]!='M'||src[4]!='1')return -1;
+    src+=5;
+    while(*src){
+        if(*src==' '||*src=='\n'||*src=='\t'){src++;continue;}
+        int a=vm_hex(*src++);
+        if(!*src)return -1;
+        int b=vm_hex(*src++);
+        if(a<0||b<0||n>=sizeof(program))return -1;
+        program[n++]=(unsigned char)((a<<4)|b);
+    }
+    for(unsigned steps=0;steps<100000;steps++){
+        if(pc>=n)return -1;
+        unsigned op=program[pc++];
+        if(op==0)return 0;
+        if(op==1){
+            if(n-pc<5)return -1;
+            unsigned d=program[pc++];
+            if(d>=8)return -1;
+            uint32_t v=0;
+            for(unsigned j=0;j<4;j++)v|=(uint32_t)program[pc++]<<(8*j);
+            r[d]=v;
+        }else if(op>=2&&op<=5){
+            if(n-pc<2)return -1;
+            unsigned d=program[pc++],s=program[pc++];
+            if(d>=8||s>=8)return -1;
+            if(op==2)r[d]+=r[s];
+            if(op==3)r[d]-=r[s];
+            if(op==4)r[d]*=r[s];
+            if(op==5){if(!r[s])return -1;r[d]/=r[s];}
+        }else if(op==6||op==7){
+            if(pc>=n)return -1;
+            unsigned d=program[pc++];
+            if(d>=8)return -1;
+            if(op==6)serial_write_hex(r[d]);
+            else serial_write_char((char)(r[d]&127));
+        }else if(op==8||op==9){
+            unsigned d=0;
+            if(op==9){if(pc>=n)return -1;d=program[pc++];if(d>=8)return -1;}
+            if(n-pc<2)return -1;
+            unsigned target=program[pc]|((unsigned)program[pc+1]<<8);pc+=2;
+            if(target>=n)return -1;
+            if(op==8||!r[d])pc=target;
+        }else if(op==10){
+            if(pc>=n)return -1;
+            unsigned len=program[pc++];
+            if(n-pc<len)return -1;
+            while(len--)serial_write_char((char)(program[pc++]&127));
+        }else return -1;
+    }
+    return -1;
+}
+static int application_command(const char *cmd,const char *arg){
+    if(text_equal(cmd,"run")){
+        char path[FILE_NAME];
+        int i=resolve_path(arg,path)?file_find(path):-1;
+        if(i<0||files[i].directory)serial_write("Application not found\n");
+        else if(vm_run(files[i].data))serial_write("\nFCVM: invalid program or execution limit\n");
+        else serial_write("\nFCVM: exited successfully\n");
+        return 1;
+    }
+    if(text_equal(cmd,"vm-demo")){
+        if(vm_run("FCVM1 0a 0e 48656c6c6f2046436869636b656e 00"))serial_write("VM demo failed\n");
+        else serial_write("\n");
+        return 1;
+    }
+    return 0;
+}
+
 int file_command(const char *cmd, char *arg) {
     char path[FILE_NAME];
+    if (application_command(cmd,arg)) return 1;
     if (system_command(cmd,arg)) return 1;
     if (package_command(cmd,arg)) return 1;
     if (text_equal(cmd,"savefs") || text_equal(cmd,"loadfs")) {
