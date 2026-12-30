@@ -31,7 +31,8 @@ static void print_help(void) {
     serial_write("  ls [PATH] | pwd | cd PATH | mkdir PATH | rmdir PATH\n");
     serial_write("  touch NAME | cat NAME | rm NAME\n");
     serial_write("  write NAME TEXT | append NAME TEXT | df\n");
-    serial_write("  Files are stored in RAM and lost on reboot.\n");
+    serial_write("  savefs | loadfs   Save or restore dedicated disk snapshot\n");
+    serial_write("  Unsaved RAM files are lost on reboot.\n");
 }
 
 static void execute_command(char *line) {
