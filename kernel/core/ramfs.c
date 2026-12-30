@@ -169,8 +169,59 @@ static int package_command(const char *cmd,const char *arg){
     return 1;
 }
 
+
+static int system_command(const char *cmd,const char *arg){
+    if(text_equal(cmd,"sys-init")){
+        static const char *dirs[]={"/etc","/home","/var","/var/log","/tmp","/bin"};
+        for(unsigned i=0;i<6;i++){
+            if(is_dir(dirs[i])) continue;
+            if(file_find(dirs[i])>=0){serial_write("System path conflict\n");return 1;}
+            int slot=file_create(dirs[i]);
+            if(slot<0){serial_write("System initialization incomplete\n");return 1;}
+            files[slot].directory=1;
+        }
+        int slot=file_find("/etc/hostname");
+        if(slot<0){
+            slot=file_create("/etc/hostname");
+            if(slot<0){serial_write("Cannot create hostname\n");return 1;}
+            text_copy(files[slot].data,"fchicken");
+        }
+        serial_write("System directories initialized\n");return 1;
+    }
+    if(text_equal(cmd,"hostname")){
+        int slot=file_find("/etc/hostname");
+        if(!*arg){
+            serial_write(slot>=0 && !files[slot].directory ? files[slot].data : "fchicken");
+            serial_write("\n");return 1;
+        }
+        unsigned n=text_length(arg);
+        if(n>63){serial_write("Hostname too long\n");return 1;}
+        for(unsigned i=0;i<n;i++){
+            char c=arg[i];
+            if(!((c>='a'&&c<='z')||(c>='A'&&c<='Z')||(c>='0'&&c<='9')||c=='-')){
+                serial_write("Invalid hostname\n");return 1;
+            }
+        }
+        slot=file_create("/etc/hostname");
+        if(slot<0 || files[slot].directory)serial_write("Run sys-init first or resolve path conflict\n");
+        else text_copy(files[slot].data,arg);
+        return 1;
+    }
+    if(text_equal(cmd,"whoami")){serial_write("kernel (privileged console)\n");return 1;}
+    if(text_equal(cmd,"sys-status")){
+        serial_write("FChicken System\n");
+        serial_write(is_dir("/etc")?"Configuration directory: present\n":"Configuration directory: missing\n");
+        serial_write(is_dir("/var/log")?"Log directory: present\n":"Log directory: missing\n");
+        serial_write("Storage: manual savefs/loadfs\n");
+        serial_write("Execution: privileged kernel shell\n");
+        return 1;
+    }
+    return 0;
+}
+
 int file_command(const char *cmd, char *arg) {
     char path[FILE_NAME];
+    if (system_command(cmd,arg)) return 1;
     if (package_command(cmd,arg)) return 1;
     if (text_equal(cmd,"savefs") || text_equal(cmd,"loadfs")) {
         if(snapshot(text_equal(cmd,"savefs"))) serial_write("Snapshot failed: dedicated FChicken disk required or invalid snapshot\n");
