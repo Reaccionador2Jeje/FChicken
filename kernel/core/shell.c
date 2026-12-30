@@ -14,6 +14,7 @@ static int text_equal(const char *left, const char *right) {
 
 
 #include "ramfs.h"
+#include "ata.h"
 
 static void print_prompt(void) { serial_write("fchicken> "); }
 
@@ -26,6 +27,7 @@ static void print_help(void) {
     serial_write("  mem        Show physical memory statistics\n");
     serial_write("  tasks      Show scheduler activity\n");
     serial_write("  echo TEXT  Print TEXT\n");
+    serial_write("  diskinfo   Detect legacy ATA master\n");
     serial_write("  ls [PATH] | pwd | cd PATH | mkdir PATH | rmdir PATH\n");
     serial_write("  touch NAME | cat NAME | rm NAME\n");
     serial_write("  write NAME TEXT | append NAME TEXT | df\n");
@@ -40,6 +42,21 @@ static void execute_command(char *line) {
     if (*argument) {
         *argument++ = '\0';
         while (*argument == ' ' || *argument == '\t') ++argument;
+    }
+    if (text_equal(line, "diskinfo")) {
+        uint16_t data[256];
+        if (ata_identify(data)) serial_write("No legacy ATA master detected\n");
+        else {
+            serial_write("ATA model: ");
+            for (unsigned i=27;i<47;i++) {
+                serial_write_char((char)(data[i]>>8));
+                serial_write_char((char)data[i]);
+            }
+            serial_write("\nLBA28 sectors: ");
+            serial_write_hex((uint32_t)data[60] | ((uint32_t)data[61]<<16));
+            serial_write("\n");
+        }
+        return;
     }
     if (file_command(line, argument)) return;
     if (text_equal(line, "help")) print_help();
