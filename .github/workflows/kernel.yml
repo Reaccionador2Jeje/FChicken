@@ -29,7 +29,7 @@ jobs:
         shell: bash
         run: |
           set +e
-          printf 'help\nuname\nversion\nmem\ntasks\necho shell-test\n' | timeout 12s qemu-system-x86_64 \
+          { sleep 4; for cmd in help uname version mem tasks 'echo shell-test'; do printf '%s\n' "$cmd"; sleep 1; done; } | timeout 25s qemu-system-x86_64 \
             -machine q35 -m 256M -cdrom build/FChicken-0.1.0-x86_64.iso \
             -boot d -display none -serial stdio -monitor none -no-reboot \
             > build/qemu-serial.log 2>&1
@@ -49,7 +49,8 @@ jobs:
           grep -q "FChicken Shell 0.1.0" build/qemu-serial.log
           grep -q "FChicken Shell commands:" build/qemu-serial.log
           grep -q "FChicken x86_64" build/qemu-serial.log
-          grep -q "shell-test" build/qemu-serial.log
+          grep -q "^shell-test[[:space:]]*$" build/qemu-serial.log
+          if grep -q "Unknown command:" build/qemu-serial.log; then exit 1; fi
           if [ "$status" -ne 0 ] && [ "$status" -ne 124 ]; then
             echo "QEMU exited unexpectedly with status $status"
             exit "$status"
