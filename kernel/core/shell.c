@@ -1,3 +1,4 @@
+#include "arch.h"
 #include <stdint.h>
 #include "serial.h"
 #include "scheduler.h"
