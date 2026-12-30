@@ -4,6 +4,7 @@
 #include "target.h"
 #include "pmm.h"
 #include "heap.h"
+#include "interrupts.h"
 
 #define SHELL_LINE_MAX 512
 
@@ -27,6 +28,9 @@ static void print_help(void) {
     serial_write("  mem        Show physical memory statistics\n");
     serial_write("  tasks      Show scheduler activity\n");
     serial_write("  echo TEXT  Print TEXT\n");
+    serial_write("  sys-init | sys-status | hostname [NAME] | whoami\n");
+    serial_write("  pkg-list | pkg-installed | pkg-install NAME | pkg-remove NAME\n");
+    serial_write("  uptime     Show elapsed timer ticks\n");
     serial_write("  diskinfo   Detect legacy ATA master\n");
     serial_write("  ls [PATH] | pwd | cd PATH | mkdir PATH | rmdir PATH\n");
     serial_write("  touch NAME | cat NAME | rm NAME\n");
@@ -58,6 +62,9 @@ static void execute_command(char *line) {
             serial_write("\n");
         }
         return;
+    }
+    if (text_equal(line, "uptime")) {
+        serial_write("Timer ticks (100 Hz): "); serial_write_hex(timer_ticks()); serial_write("\n"); return;
     }
     if (file_command(line, argument)) return;
     if (text_equal(line, "help")) print_help();
