@@ -47,7 +47,8 @@ _Noreturn void _start(void) {
     /* Keep early boot independent of framebuffer MMIO. */
     if (framebuffer_request.response && framebuffer_request.response->framebuffer_count) {
         serial_write("[BOOT] Framebuffer response available\n");
-        console_init(framebuffer_request.response->framebuffers[0]);
+        /* Framebuffer MMIO mapping is not yet verified. Preserve serial boot. */
+        serial_write("[BOOT] Framebuffer activation deferred\n");
     }
     serial_write("[BOOT] Entering kernel_main\n");
     kernel_main(memmap_request.response, hhdm_request.response->offset);
