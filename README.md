@@ -64,7 +64,21 @@ make prepare
 make iso
 ~~~
 
-The ISO is written to build/FChicken-0.1.0-x86_64.iso. The ISO target downloads pinned Limine boot files, verifies their SHA-256 checksum, builds Limine's installer utility, and packages the FChicken kernel.
+The ISO is written to build/FChicken-0.1.0-x86_64.iso. The ISO target downloads pinned Limine boot files, verifies their SHA-256 checksum, builds Limine's installer utility, and packages the FChicken kernel. The version is configurable with VERSION, and the first edition metadata defaults to classic.
+
+Generate a machine-readable manifest and a SHA-256 checksum for a built image:
+
+~~~sh
+make release-metadata VERSION=0.1.0 EDITION=classic CHANNEL=development
+~~~
+
+This produces a JSON manifest and a checksum sidecar next to the ISO. The manifest records the exact artifact filename, byte size, target, edition, channel and SHA-256 digest. It does not sign the artifact; cryptographic release signing is a separate future milestone.
+
+Run the release metadata regression tests:
+
+~~~sh
+make test-release-metadata
+~~~
 
 Test in QEMU:
 
@@ -74,7 +88,7 @@ qemu-system-x86_64 -machine q35 -m 256M \
   -boot d -serial stdio
 ~~~
 
-GitHub Actions runs the build and QEMU serial-command smoke test and uploads the ISO artifact.
+GitHub Actions runs the release metadata regression tests, builds the ISO, generates its manifest and checksum, runs the QEMU serial-command smoke test, and uploads all three artifacts.
 
 ## ISO size policy
 
@@ -90,7 +104,7 @@ FChicken should remain small. The earlier verified development ISO was approxima
 - kernel/lib/: portable freestanding routines.
 - kernel/drivers/: device drivers.
 - linker/: x86_64 linker script.
-- scripts/: build helpers.
+- scripts/: build and release metadata helpers.\n- tests/: host-side regression tests for build tooling.
 
 The project name is **FChicken**. Its expanded name is **Fried Chicken**. Do not append “OS” to the name.
 
