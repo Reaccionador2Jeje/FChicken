@@ -44,6 +44,8 @@ void interrupt_dispatch(interrupt_frame_t *frame) {
             serial_write_char((char)('0' + (frame->vector / 10)));
         }
         serial_write_char((char)('0' + (frame->vector % 10)));
+        serial_write("\n[FATAL] RIP: ");
+        serial_write_hex(frame->rip);
         serial_write("\n");
         kernel_panic("Unhandled processor exception");
     }
